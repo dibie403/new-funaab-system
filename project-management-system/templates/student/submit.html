@@ -1,0 +1,52 @@
+{% extends "layouts/app.html" %}
+{% from "macros.html" import status_badge, none_badge %}
+
+{% block title %}Submit documents | {{ app_name }}{% endblock %}
+{% block page_title %}Submit Documents{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <span class="eyebrow">My final-year project</span>
+        <h1>Submit documents</h1>
+        <p class="muted">Upload your proposal, chapters and final document as PDF or DOCX (up to {{ '%g'|format(max_mb) }} MB). Each upload becomes a new version; earlier versions are always kept.</p>
+    </div>
+    <div class="page-header-actions"><a class="btn btn-outline" href="{{ url_for('student.submission_history') }}">Submission history</a></div>
+</div>
+
+{% if not project %}
+<div class="alert alert-info"><span>{{ no_project_reason }}
+    <a href="{{ url_for('student.topics') }}">Browse topics</a> or <a href="{{ url_for('student.propose_topic') }}">propose one</a>.</span></div>
+{% endif %}
+
+<section class="panel">
+    <div class="panel-header"><div><h2>Upload a document</h2></div></div>
+    <form method="post" enctype="multipart/form-data" class="form" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div class="form-row">
+            <div class="form-group"><label for="document_type">Document</label>
+                <select id="document_type" name="document_type" required>
+                    <option value="">Select document</option>
+                    {% for t in document_types %}<option value="{{ t }}" {{ 'selected' if selected_type == t }}>{{ t }}</option>{% endfor %}
+                </select></div>
+            <div class="form-group"><label for="file">File (PDF or DOCX)</label>
+                <input type="file" id="file" name="file" accept=".pdf,.docx" required></div>
+        </div>
+        <div class="form-actions"><button type="submit" class="btn btn-primary" {{ 'disabled' if not project }}>Upload</button></div>
+    </form>
+</section>
+
+<section class="panel">
+    <div class="panel-header"><div><h2>Where each document stands</h2></div></div>
+    <div class="table-wrap"><table class="data-table">
+        <thead><tr><th>Document</th><th>Latest version</th><th>Status</th><th>Next step</th></tr></thead>
+        <tbody>{% for row in overview %}
+            <tr><td><strong>{{ row.document_type }}</strong></td>
+                <td>{% if row.latest %}v{{ row.latest.version }} <small class="cell-note">{{ row.latest.submitted_at[:10] }}</small>{% else %}{{ none_badge('Not submitted') }}{% endif %}</td>
+                <td>{% if row.latest %}{{ status_badge(row.latest.status) }}{% else %}—{% endif %}</td>
+                <td>{% if row.can_upload %}
+                        <a class="btn btn-small btn-primary" href="{{ url_for('student.submit_documents', type=row.document_type) }}">{{ 'Upload version ' ~ row.next_version if row.latest else 'Upload' }}</a>
+                    {% else %}<small class="muted">{{ row.reason }}</small>{% endif %}</td></tr>
+        {% endfor %}</tbody></table></div>
+</section>
+{% endblock %}

@@ -1,0 +1,53 @@
+{% extends "layouts/app.html" %}
+{% from "macros.html" import status_badge %}
+
+{% block title %}Submissions | {{ app_name }}{% endblock %}
+{% block page_title %}Submissions{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <span class="eyebrow">Supervision</span>
+        <h1>Student submissions</h1>
+        <p class="muted">Documents from the students assigned to you. Waiting items are listed first.</p>
+    </div>
+</div>
+
+<section class="stat-grid stat-grid-3">
+    <article class="stat-card"><span class="stat-label">Waiting for review</span><strong class="stat-value">{{ waiting }}</strong><span class="stat-note">Submitted or under review</span></article>
+    <article class="stat-card"><span class="stat-label">All submissions</span><strong class="stat-value">{{ total }}</strong><span class="stat-note">Every version from your students</span></article>
+</section>
+
+<section class="panel">
+    <form method="get" action="{{ url_for('lecturer.submissions') }}" class="filter-bar">
+        <div class="filter-field"><label for="search">Search</label>
+            <input type="search" id="search" name="search" value="{{ search }}" placeholder="Student, matric no. or file"></div>
+        <div class="filter-field"><label for="type">Document</label>
+            <select id="type" name="type"><option value="">All documents</option>
+                {% for t in document_types %}<option value="{{ t }}" {{ 'selected' if document_type == t }}>{{ t }}</option>{% endfor %}</select></div>
+        <div class="filter-field"><label for="status">Status</label>
+            <select id="status" name="status"><option value="">All statuses</option>
+                {% for key, label in statuses.items() %}<option value="{{ key }}" {{ 'selected' if status == key }}>{{ label }}</option>{% endfor %}</select></div>
+        <div class="filter-actions"><button type="submit" class="btn btn-primary">Apply filters</button>
+            <a class="btn btn-outline" href="{{ url_for('lecturer.submissions') }}">Reset</a></div>
+    </form>
+    {% if submissions %}
+    <p class="result-count">{{ submissions|length }} submission{{ '' if submissions|length == 1 else 's' }}</p>
+    <div class="table-wrap"><table class="data-table">
+        <thead><tr><th>Student</th><th>Document</th><th>Version</th><th>Submitted</th><th>Status</th><th class="align-right">Actions</th></tr></thead>
+        <tbody>{% for s in submissions %}
+            <tr><td><strong>{{ s.student_name }}</strong><small class="cell-note">{{ s.matric_no }}</small></td>
+                <td>{{ s.document_type }}<small class="cell-note">{{ s.project_title }}</small></td>
+                <td>v{{ s.version }}</td><td class="cell-date">{{ s.submitted_at[:10] }}</td>
+                <td>{{ status_badge(s.status) }}</td>
+                <td class="cell-actions">
+                    <a class="btn btn-small btn-primary" href="{{ url_for('lecturer.submission_review', submission_id=s.id) }}">{{ 'Review' if s.status in ('submitted', 'under_review') else 'View' }}</a>
+                    <a class="btn btn-small btn-outline" href="{{ url_for('lecturer.submission_download', submission_id=s.id) }}">Download</a></td></tr>
+        {% endfor %}</tbody></table></div>
+    {% elif total %}
+    <div class="empty-state"><h3>No submissions match these filters</h3><a class="btn btn-outline" href="{{ url_for('lecturer.submissions') }}">Clear filters</a></div>
+    {% else %}
+    <div class="empty-state"><h3>No submissions yet</h3><p>Documents uploaded by your assigned students will appear here.</p></div>
+    {% endif %}
+</section>
+{% endblock %}

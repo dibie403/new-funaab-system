@@ -1,0 +1,212 @@
+{% extends "layouts/app.html" %}
+{% from "macros.html" import status_badge %}
+
+{% block title %}Lecturer dashboard | {{ app_name }}{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <span class="eyebrow">Supervision</span>
+        <h1>Welcome, {{ g.user.full_name }}</h1>
+        <p class="muted">{{ g.user.department or 'Department not set' }} &middot; {{ g.user.staff_no or 'Staff number not set' }}</p>
+    </div>
+</div>
+
+<section class="stat-grid stat-grid-3" aria-label="Summary">
+    <a class="stat-card stat-link" href="{{ url_for('lecturer.students') }}">
+        <span class="stat-label">Assigned students</span>
+        <strong class="stat-value">{{ stats.assigned_students }}</strong>
+        <span class="stat-note">Students under your supervision</span>
+    </a>
+    <a class="stat-card stat-link" href="{{ url_for('lecturer.projects') }}">
+        <span class="stat-label">Assigned projects</span>
+        <strong class="stat-value">{{ stats.assigned_projects }}</strong>
+        <span class="stat-note">Projects linked to you</span>
+    </a>
+    <a class="stat-card stat-link{{ ' stat-attention' if stats.pending_topic_reviews }}" href="{{ url_for('lecturer.topic_reviews') }}">
+        <span class="stat-label">Pending topic reviews</span>
+        <strong class="stat-value">{{ stats.pending_topic_reviews }}</strong>
+        <span class="stat-note">Student topics awaiting your decision</span>
+    </a>
+    <a class="stat-card stat-link{{ ' stat-attention' if stats.pending_reviews }}" href="{{ url_for('lecturer.submissions') }}">
+        <span class="stat-label">Pending document reviews</span>
+        <strong class="stat-value">{{ stats.pending_reviews }}</strong>
+        <span class="stat-note">Submissions awaiting your review</span>
+    </a>
+    <article class="stat-card">
+        <span class="stat-label">Upcoming deadlines</span>
+        <strong class="stat-value">{{ stats.upcoming_deadlines }}</strong>
+        <span class="stat-note">Pending milestones from today onward</span>
+    </article>
+</section>
+
+<div class="dashboard-grid">
+    <section class="panel">
+        <div class="panel-header">
+            <div>
+                <h2>Assigned projects</h2>
+                <p class="muted">Projects the administrator has assigned to you.</p>
+            </div>
+            <a class="text-link" href="{{ url_for('lecturer.projects') }}">My projects</a>
+        </div>
+
+        {% if projects %}
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Student</th>
+                        <th>Project</th>
+                        <th>Status</th>
+                        <th>Created</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for project in projects %}
+                    <tr>
+                        <td>
+                            <strong>{{ project.student_name }}</strong>
+                            <small class="cell-note">{{ project.matric_no or 'No matric number' }}</small>
+                        </td>
+                        <td>{{ project.title }}</td>
+                        <td>{{ status_badge(project.status) }}</td>
+                        <td class="cell-date">{{ project.created_at[:10] }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <h3>No projects assigned yet</h3>
+            <p>When the administrator assigns students to you, their projects will appear here.</p>
+        </div>
+        {% endif %}
+    </section>
+
+    <aside class="side-stack">
+        <section class="panel">
+            <div class="panel-header"><div><h2>Upcoming deadlines</h2></div></div>
+            {% if upcoming %}
+            <ul class="deadline-list">
+                {% for milestone in upcoming %}
+                <li>
+                    <span class="deadline-date">{{ milestone.due_date }}</span>
+                    <strong>{{ milestone.title }}</strong>
+                    <small>{{ milestone.student_name }} &middot; {{ milestone.project_title }}</small>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p class="empty-inline">No upcoming deadlines for your projects.</p>
+            {% endif %}
+        </section>
+
+        <section class="panel">
+            <div class="panel-header">
+                <div><h2>Topics to review</h2></div>
+                <a class="text-link" href="{{ url_for('lecturer.topic_reviews') }}">Open</a>
+            </div>
+            {% if topics_waiting %}
+            <ul class="item-list">
+                {% for topic in topics_waiting %}
+                <li>
+                    <strong><a href="{{ url_for('lecturer.topic_review', topic_id=topic.id) }}">{{ topic.title }}</a></strong>
+                    <small>{{ topic.proposer_name }} &middot; {{ topic.created_at[:10] }}</small>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p class="empty-inline">No topics are waiting for your review.</p>
+            {% endif %}
+        </section>
+
+        <section class="panel">
+            <div class="panel-header">
+                <div><h2>Documents to review</h2></div>
+                <a class="text-link" href="{{ url_for('lecturer.submissions') }}">Open</a>
+            </div>
+            {% if submissions_waiting %}
+            <ul class="item-list">
+                {% for sub in submissions_waiting %}
+                <li>
+                    <strong><a href="{{ url_for('lecturer.submission_review', submission_id=sub.id) }}">{{ sub.document_type }} &middot; v{{ sub.version }}</a></strong>
+                    <small>{{ sub.student_name }} &middot; {{ sub.submitted_at[:10] }}</small>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p class="empty-inline">No documents are waiting for your review.</p>
+            {% endif %}
+        </section>
+    </aside>
+</div>
+
+<div class="dashboard-grid" id="my-topics">
+    <section class="panel">
+        <div class="panel-header">
+            <div>
+                <h2>My proposed topics</h2>
+                <p class="muted">Topics you offer to your assigned students. Only you and your assigned students can see them.</p>
+            </div>
+        </div>
+        {% if my_topics %}
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>Topic</th><th>Session</th><th>Status</th><th class="align-right"></th></tr></thead>
+                <tbody>
+                {% for t in my_topics %}
+                    <tr>
+                        <td><strong>{{ t.title }}</strong>
+                            <small class="cell-note">{{ t.description[:140] }}{{ '…' if t.description|length > 140 }}</small></td>
+                        <td>{{ t.session_name or '—' }}</td>
+                        <td><span class="badge badge-{{ t.state[0] }}">{{ t.state[1] }}</span>
+                            {% if t.chosen_by_name %}<small class="cell-note">{{ t.chosen_by_name }}{% if t.chosen_by_matric %} &middot; {{ t.chosen_by_matric }}{% endif %}</small>{% endif %}</td>
+                        <td class="cell-actions">
+                            {% if not t.chosen_by_id %}
+                            <a class="btn btn-small btn-outline" href="{{ url_for('lecturer.my_topic_edit', topic_id=t.id) }}">Edit</a>
+                            {% if t.is_archived %}
+                            <form method="post" action="{{ url_for('lecturer.my_topic_restore', topic_id=t.id) }}" class="inline-form">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                <button type="submit" class="btn btn-small btn-outline">Restore</button></form>
+                            {% else %}
+                            <form method="post" action="{{ url_for('lecturer.my_topic_archive', topic_id=t.id) }}" class="inline-form" data-confirm="Hide &quot;{{ t.title }}&quot; from your students?">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                <button type="submit" class="btn btn-small btn-danger-soft">Archive</button></form>
+                            {% endif %}
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <h3>You have not proposed a topic yet</h3>
+            <p>Use the form to offer a topic. Your assigned students can then choose it.</p>
+        </div>
+        {% endif %}
+    </section>
+
+    <aside class="side-stack">
+        <section class="panel">
+            <div class="panel-header"><div><h2>Propose a topic</h2></div></div>
+            {% if topic_block_reason %}
+            <div class="alert alert-info"><span>{{ topic_block_reason }}</span></div>
+            {% else %}
+            <form method="post" action="{{ url_for('lecturer.topic_create') }}" class="form" novalidate>
+                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                <div class="form-group"><label for="topic-title">Topic title</label>
+                    <input type="text" id="topic-title" name="title" maxlength="{{ topic_title_max }}" required value="{{ topic_form.get('title', '') }}"></div>
+                <div class="form-group"><label for="topic-description">Description</label>
+                    <textarea id="topic-description" name="description" rows="6" maxlength="{{ topic_desc_max }}" required>{{ topic_form.get('description', '') }}</textarea>
+                    <small class="field-help">Describe the problem, scope and expected outcome (at least {{ topic_desc_min }} characters). Visible only to your assigned students.</small></div>
+                <div class="form-actions"><button type="submit" class="btn btn-primary">Publish to my students</button></div>
+            </form>
+            {% endif %}
+        </section>
+    </aside>
+</div>
+{% endblock %}

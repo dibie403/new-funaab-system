@@ -1,0 +1,139 @@
+{% extends "layouts/app.html" %}
+
+{% block title %}{{ 'Add' if mode == 'create' else 'Edit' }} {{ role }} | {{ app_name }}{% endblock %}
+{% block page_title %}{{ 'Add ' if mode == 'create' else 'Edit ' }}{{ role }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <span class="eyebrow">Account management</span>
+        <h1>
+            {% if mode == 'create' %}
+                Add {{ role }}
+            {% else %}
+                Edit {{ role }} account
+            {% endif %}
+        </h1>
+        <p class="muted">
+            {% if mode == 'create' %}
+                Create a new account. The user will log in with the email address and password you set.
+            {% else %}
+                Update the account details for {{ user.full_name }}.
+            {% endif %}
+        </p>
+    </div>
+    <div class="page-header-actions">
+        <a class="btn btn-outline" href="{{ url_for('admin.users', role=role) }}">Back to accounts</a>
+    </div>
+</div>
+
+{% if mode == 'edit' and user.must_change_password %}
+<div class="alert alert-info">
+    <span>This account still has a temporary password and will be asked to change it at the next login.</span>
+</div>
+{% endif %}
+
+<div class="form-card">
+    <form method="post" class="form" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        {% if mode == 'create' %}
+        <input type="hidden" name="role" value="{{ role }}">
+        {% endif %}
+
+        <fieldset class="fieldset">
+            <legend>Account details</legend>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="full_name">Full name</label>
+                    <input type="text" id="full_name" name="full_name"
+                           value="{{ form.get('full_name', '') }}" required minlength="3">
+                </div>
+
+                <div class="form-group">
+                    <label for="email">Email address</label>
+                    <input type="email" id="email" name="email"
+                           value="{{ form.get('email', '') }}" required
+                           placeholder="name@funaab.edu.ng">
+                </div>
+            </div>
+
+            <div class="form-row">
+                {% if role == 'student' %}
+                <div class="form-group">
+                    <label for="matric_no">Matriculation number</label>
+                    <input type="text" id="matric_no" name="matric_no"
+                           value="{{ form.get('matric_no', '') }}" required
+                           placeholder="e.g. 2021/12345">
+                </div>
+
+                <div class="form-group">
+                    <label for="level">Level</label>
+                    <select id="level" name="level" required>
+                        <option value="">Select level</option>
+                        {% for level in levels %}
+                        <option value="{{ level }}" {{ 'selected' if form.get('level') == level }}>{{ level }} Level</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                {% else %}
+                <div class="form-group">
+                    <label for="staff_no">Staff number</label>
+                    <input type="text" id="staff_no" name="staff_no"
+                           value="{{ form.get('staff_no', '') }}" required
+                           placeholder="e.g. FUNAAB/STAFF/001">
+                </div>
+                {% endif %}
+
+                <div class="form-group">
+                    <label for="phone">Phone number <span class="optional">(optional)</span></label>
+                    <input type="tel" id="phone" name="phone"
+                           value="{{ form.get('phone', '') }}" placeholder="e.g. 08012345678">
+                </div>
+            </div>
+
+            <div class="form-group">
+                <label for="department">Department</label>
+                <input type="text" id="department" name="department"
+                       value="{{ form.get('department', '') }}" required
+                       placeholder="e.g. Computer Science">
+            </div>
+
+        </fieldset>
+
+        <fieldset class="fieldset">
+            <legend>{{ 'Password' if mode == 'create' else 'Reset password' }}</legend>
+
+            {% if mode == 'edit' %}
+            <p class="muted">Leave both password fields blank to keep the current password.</p>
+            {% endif %}
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label for="password">{{ 'Initial password' if mode == 'create' else 'New temporary password' }}{% if mode == 'edit' %} <span class="optional">(optional)</span>{% endif %}</label>
+                    <input type="password" id="password" name="password"
+                           autocomplete="new-password" minlength="8"
+                           {{ 'required' if mode == 'create' }}>
+                    <small class="field-help">
+                        At least 8 characters. The user must change this password at first login.
+                    </small>
+                </div>
+
+                <div class="form-group">
+                    <label for="confirm_password">Confirm password{% if mode == 'edit' %} <span class="optional">(optional)</span>{% endif %}</label>
+                    <input type="password" id="confirm_password" name="confirm_password"
+                           autocomplete="new-password" minlength="8"
+                           {{ 'required' if mode == 'create' }}>
+                </div>
+            </div>
+        </fieldset>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">
+                {{ 'Create account' if mode == 'create' else 'Save changes' }}
+            </button>
+            <a href="{{ url_for('admin.users', role=role) }}" class="btn btn-outline">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

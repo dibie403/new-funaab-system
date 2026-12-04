@@ -1,0 +1,70 @@
+{% extends "layouts/app.html" %}
+{% from "macros.html" import state_badge %}
+
+{% block title %}Review topic | {{ app_name }}{% endblock %}
+{% block page_title %}Review topic{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <span class="eyebrow">{{ topic.student_name }} &middot; {{ topic.matric_no }}</span>
+        <h1>{{ topic.title }}</h1>
+        <p>{{ state_badge(topic.state) }} <span class="muted">Submitted {{ topic.submitted_on[:10] }}</span></p>
+    </div>
+    <div class="page-header-actions">
+        <a class="btn btn-outline" href="{{ url_for('lecturer.topic_reviews') }}">Back to topic reviews</a>
+        <a class="btn btn-outline" href="{{ url_for('lecturer.project_detail', project_id=topic.project_id) }}">Student's project</a>
+    </div>
+</div>
+
+<div class="dashboard-grid">
+    <section class="panel">
+        <div class="panel-header"><div><h2>Proposal</h2></div></div>
+        <h3>Description</h3>
+        <p class="prewrap">{{ topic.description }}</p>
+        {% if topic.review_comment %}
+        <h3>{{ 'Note' if topic.withdrawn_at else 'Your earlier comment' }}</h3><p class="prewrap">{{ topic.review_comment }}</p>
+        {% endif %}
+    </section>
+
+    <section class="panel">
+        <div class="panel-header"><div><h2>{{ 'Your decision' if can_decide else 'Decision' }}</h2></div></div>
+        {% if can_decide %}
+        <form method="post" action="{{ url_for('lecturer.topic_decide', topic_id=topic.id) }}" class="form decision-form" novalidate>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <div class="form-group"><label for="comment">Comment to the student</label>
+                <textarea id="comment" name="comment" rows="5" maxlength="3000"></textarea>
+                <small class="field-help">Required to reject or request changes; optional when approving.</small></div>
+            <div class="decision-actions">
+                <button type="submit" name="decision" value="approved" class="btn btn-success-soft" data-confirm-message="Approve this topic? It becomes the student's project topic.">Approve</button>
+                <button type="submit" name="decision" value="revision_requested" class="btn btn-outline">Request revision</button>
+                <button type="submit" name="decision" value="rejected" class="btn btn-danger-soft" data-confirm-message="Reject this topic? The student can propose a new one.">Reject</button>
+            </div>
+        </form>
+        {% else %}
+        <dl class="detail-list">
+            <div><dt>Status</dt><dd>{{ state_badge(topic.state) }}</dd></div>
+            {% if topic.withdrawn_at %}<div><dt>Withdrawn</dt><dd>{{ topic.withdrawn_at[:16] }}</dd></div>
+            {% elif topic.reviewed_at %}<div><dt>Decided</dt><dd>{{ topic.reviewed_at[:16] }} by {{ topic.reviewer_name or '—' }}</dd></div>{% endif %}
+        </dl>
+        {% if topic.tab == 'revision_requested' %}<p class="muted">Waiting for the student to revise and resubmit.</p>
+        {% elif topic.tab == 'approved' %}<p class="muted">This topic is now the student's project topic.</p>
+        {% elif topic.tab == 'withdrawn' %}<p class="muted">The student withdrew this proposal, so there is nothing to decide.</p>
+        {% else %}<p class="muted">This decision is final. The student can propose a new topic.</p>{% endif %}
+        {% endif %}
+    </section>
+</div>
+
+{% if history %}
+<section class="panel">
+    <div class="panel-header"><div><h2>This student's other proposals</h2></div></div>
+    <div class="table-wrap"><table class="data-table">
+        <thead><tr><th>Topic</th><th>Submitted</th><th>Status</th><th></th></tr></thead>
+        <tbody>{% for h in history %}
+            <tr><td><strong>{{ h.title }}</strong>{% if h.review_comment %}<small class="cell-note">{{ h.review_comment }}</small>{% endif %}</td>
+                <td class="cell-date">{{ h.submitted_on[:10] }}</td><td>{{ state_badge(h.state) }}</td>
+                <td class="cell-actions"><a class="btn btn-small btn-outline" href="{{ url_for('lecturer.topic_review', topic_id=h.id) }}">Open</a></td></tr>
+        {% endfor %}</tbody></table></div>
+</section>
+{% endif %}
+{% endblock %}

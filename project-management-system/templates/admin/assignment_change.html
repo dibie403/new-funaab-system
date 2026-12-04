@@ -1,0 +1,36 @@
+{% extends "layouts/app.html" %}
+
+{% block title %}Change supervisor | {{ app_name }}{% endblock %}
+{% block page_title %}Change supervisor{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <span class="eyebrow">Supervisor assignments</span>
+        <h1>Change supervisor</h1>
+        <p class="muted">{{ project.student_name }} &middot; {{ project.title }}</p>
+    </div>
+    <div class="page-header-actions"><a class="btn btn-outline" href="{{ url_for('admin.assignments') }}">Back to assignments</a></div>
+</div>
+
+<div class="form-card narrow">
+    <p>Current supervisor: <strong>{{ project.lecturer_name or 'None' }}</strong>{% if project.lecturer_name and not project.lecturer_active %} (deactivated){% endif %}</p>
+    {% if lecturers %}
+    <form method="post" class="form" novalidate data-confirm="Change the supervisor for this project?">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div class="form-group"><label for="lecturer_id">New supervisor</label>
+            <select id="lecturer_id" name="lecturer_id" required><option value="">Select an active lecturer</option>
+                {% for l in lecturers %}<option value="{{ l.id }}">{{ l.full_name }} ({{ l.staff_no }})</option>{% endfor %}</select></div>
+        <div class="form-actions"><button type="submit" class="btn btn-primary">Change supervisor</button>
+            <a href="{{ url_for('admin.assignments') }}" class="btn btn-outline">Cancel</a></div>
+    </form>
+    {% else %}
+    <div class="alert alert-info"><span>No other active lecturer is available.</span></div>
+    {% endif %}
+    {% if history %}
+    <h3>History</h3>
+    <ul class="item-list">{% for h in history %}<li><strong>{{ h.lecturer_name }}</strong>
+        <small>{{ h.assigned_at[:10] }} &middot; {{ 'Current' if h.is_active else 'Replaced' }}</small></li>{% endfor %}</ul>
+    {% endif %}
+</div>
+{% endblock %}

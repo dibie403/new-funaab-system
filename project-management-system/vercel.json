@@ -1,0 +1,13 @@
+{
+  "$schema": "openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "functions": {
+    "api/index.py": {
+      "includeFiles": "{templates/**,static/**,*.sql,*.py,instance/.gitkeep,uploads/.gitkeep}",
+      "excludeFiles": "{tests/**,__pycache__/**,scripts/**,instance/*.db,instance/secret_key,.env,.env.*}"
+    }
+  },
+  "rewrites": [
+    { "source": "/(.*)", "destination": "/api" }
+  ]
+}

@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+
+{% block title %}Home | {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="hero">
+    <div class="hero-content">
+        <span class="eyebrow">Federal University of Agriculture, Abeokuta</span>
+        <h1>Manage final-year projects from topic to completion.</h1>
+        <p class="hero-lead">
+            One place for students, supervisors and administrators to handle topic
+            approval, document submissions, feedback and project progress.
+        </p>
+        <div class="hero-actions">
+            <a class="btn btn-primary btn-large" href="{{ url_for('auth.login') }}">Log in to your account</a>
+        </div>
+        <p class="hero-note">Accounts are created by the administrator. There is no public registration.</p>
+    </div>
+    <div class="hero-panel" aria-hidden="true">
+        <div class="hero-panel-header">
+            <span class="dot dot-green"></span>
+            <span class="dot dot-grey"></span>
+            <span class="dot dot-grey"></span>
+        </div>
+        <div class="hero-panel-body">
+            <div class="mock-row">
+                <span class="mock-icon">01</span>
+                <div>
+                    <strong>Topic approval</strong>
+                    <small>Submit, review and approve project topics.</small>
+                </div>
+            </div>
+            <div class="mock-row">
+                <span class="mock-icon">02</span>
+                <div>
+                    <strong>Supervisor feedback</strong>
+                    <small>Review chapters and request revisions.</small>
+                </div>
+            </div>
+            <div class="mock-row">
+                <span class="mock-icon">03</span>
+                <div>
+                    <strong>Progress tracking</strong>
+                    <small>Follow milestones and deadlines.</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="section">
+    <div class="section-heading">
+        <h2>A complete project workflow</h2>
+        <p>Designed around the three groups that keep final-year projects moving.</p>
+    </div>
+
+    <div class="feature-grid">
+        <article class="feature-card">
+            <span class="feature-number">01</span>
+            <h3>For students</h3>
+            <p>View your project, supervisor and deadlines. Propose topics and submit proposals, chapters and final documents.</p>
+        </article>
+        <article class="feature-card">
+            <span class="feature-number">02</span>
+            <h3>For lecturers</h3>
+            <p>See assigned students, review submissions, approve work or request revisions, and leave feedback in one place.</p>
+        </article>
+        <article class="feature-card">
+            <span class="feature-number">03</span>
+            <h3>For administrators</h3>
+            <p>Create accounts, manage academic sessions, assign supervisors, set milestones and monitor every project.</p>
+        </article>
+    </div>
+</section>
+
+<section class="section section-alt">
+    <div class="section-heading">
+        <h2>How the system works</h2>
+    </div>
+    <ol class="steps">
+        <li>
+            <span class="step-number">1</span>
+            <div>
+                <h3>Log in securely</h3>
+                <p>Your administrator creates your account and your role determines what you can access.</p>
+            </div>
+        </li>
+        <li>
+            <span class="step-number">2</span>
+            <div>
+                <h3>Work on the project</h3>
+                <p>Students submit work, lecturers review it, and administrators monitor progress and deadlines.</p>
+            </div>
+        </li>
+        <li>
+            <span class="step-number">3</span>
+            <div>
+                <h3>Complete and archive</h3>
+                <p>Submission history is preserved so every revision and approval remains traceable.</p>
+            </div>
+        </li>
+    </ol>
+</section>
+
+<section class="cta-band">
+    <div>
+        <h2>Ready to continue your project?</h2>
+        <p>Use the account provided by the project administrator.</p>
+    </div>
+    <a class="btn btn-light btn-large" href="{{ url_for('auth.login') }}">Log in</a>
+</section>
+{% endblock %}

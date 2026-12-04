@@ -1,0 +1,73 @@
+# STAGE 2: AUTHENTICATION AND USER MANAGEMENT
+
+Follow the master instructions and inspect the existing implementation.
+
+Implement authentication for three roles: Admin, Lecturer, and Student.
+
+### 1. Login system
+- Create a login page.
+- Authenticate users using their email and password.
+- Use Werkzeug password hashing.
+- Store passwords as hashes in SQLite.
+- Use Flask sessions to maintain login state.
+- Implement logout.
+- Display appropriate error messages for incorrect credentials.
+- Prevent inactive users from logging in.
+
+### 2. Role-based access
+
+After successful login, redirect users to their appropriate dashboard:
+
+- Admin → Admin Dashboard
+- Lecturer → Lecturer Dashboard
+- Student → Student Dashboard
+
+Protect all dashboard routes.
+
+Users must not access another role's dashboard by manually changing the URL.
+
+Unauthenticated users must be redirected to login.
+
+### 3. Admin account
+
+Create a secure way to initialize the first administrator account.
+
+Use a command-line setup procedure or another safe method.
+
+Do not hardcode administrator credentials in the source code.
+
+### 4. Account management
+
+Implement administrator functionality to:
+- Create student accounts.
+- Create lecturer accounts.
+- View all users.
+- Edit user information.
+- Activate or deactivate accounts.
+- Search users.
+- Assign temporary or initial passwords securely.
+
+There must be no public registration page.
+
+### 5. Security
+
+- Validate all submitted information.
+- Prevent duplicate email addresses.
+- Hash passwords before storing them.
+- Never expose password hashes.
+- Ensure users cannot change their roles themselves.
+- Protect sensitive routes.
+
+### Completion requirements
+
+Test:
+- Admin login.
+- Lecturer login.
+- Student login.
+- Incorrect passwords.
+- Logout.
+- Unauthorized dashboard access.
+- Account creation.
+- Duplicate email prevention.
+
+Do not implement the complete dashboard features yet. Stop after successful verification.

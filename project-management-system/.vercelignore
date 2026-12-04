@@ -1,0 +1,22 @@
+# Secrets and environment files (set these in the Vercel dashboard instead)
+.env
+.env.*
+!.env.example
+
+# Development-only files
+__pycache__/
+**/__pycache__/
+*.py[cod]
+.venv/
+venv/
+tests/
+scripts/
+.vscode/
+.idea/
+prompt.txt.txt
+
+# Local-only data; Supabase holds production data and files
+instance/*.db
+instance/secret_key
+uploads/*
+!uploads/.gitkeep

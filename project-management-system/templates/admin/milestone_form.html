@@ -1,0 +1,58 @@
+{% extends "layouts/app.html" %}
+
+{% block title %}{{ 'Create deadline' if mode == 'create' else 'Edit milestone' }} | {{ app_name }}{% endblock %}
+{% block page_title %}{{ 'Create deadline' if mode == 'create' else 'Edit milestone' }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <span class="eyebrow">Deadlines</span>
+        <h1>{{ 'Create deadline' if mode == 'create' else 'Edit milestone' }}</h1>
+        {% if mode == 'edit' %}<p class="muted">{{ milestone.student_name }} &middot; {{ milestone.project_title }}</p>{% endif %}
+    </div>
+    <div class="page-header-actions"><a class="btn btn-outline" href="{{ url_for('admin.deadlines') }}">Back to deadlines</a></div>
+</div>
+
+<div class="form-card">
+    <form method="post" class="form" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        {% if mode == 'create' %}
+        <fieldset class="fieldset"><legend>Who is this deadline for?</legend>
+            <div class="form-row">
+                <div class="form-group"><label for="scope">Applies to</label>
+                    <select id="scope" name="scope">
+                        <option value="project" {{ 'selected' if form.get('scope') == 'project' }}>One project</option>
+                        <option value="session" {{ 'selected' if form.get('scope') == 'session' }}>Every open project in a session</option></select></div>
+                <div class="form-group"><label for="project_id">Project</label>
+                    <select id="project_id" name="project_id"><option value="">Select project</option>
+                        {% for p in projects %}<option value="{{ p.id }}" {{ 'selected' if form.get('project_id')|string == p.id|string }}>{{ p.student_name }} - {{ p.title }}</option>{% endfor %}</select>
+                    <small class="field-help">Used when "One project" is chosen.</small></div>
+                <div class="form-group"><label for="session_id">Session</label>
+                    <select id="session_id" name="session_id"><option value="">Select session</option>
+                        {% for s in sessions %}<option value="{{ s.id }}" {{ 'selected' if form.get('session_id')|string == s.id|string }}>{{ s.name }}</option>{% endfor %}</select>
+                    <small class="field-help">Used when "Every open project" is chosen.</small></div>
+            </div>
+        </fieldset>
+        {% endif %}
+        <fieldset class="fieldset"><legend>Milestone</legend>
+            <div class="form-group"><label for="title">Milestone name</label>
+                <input type="text" id="title" name="title" maxlength="150" required value="{{ form.get('title', '') }}" placeholder="e.g. Chapter One draft"></div>
+            <div class="form-group"><label for="description">Description <span class="optional">(optional)</span></label>
+                <textarea id="description" name="description" rows="4" maxlength="1000">{{ form.get('description') or '' }}</textarea></div>
+            <div class="form-row">
+                <div class="form-group"><label for="due_date">Due date</label>
+                    <input type="date" id="due_date" name="due_date" required value="{{ form.get('due_date', '') }}"></div>
+                {% if mode == 'edit' %}
+                <div class="form-group"><label for="status">Status</label>
+                    <select id="status" name="status">
+                        <option value="pending" {{ 'selected' if form.get('status') == 'pending' }}>Pending</option>
+                        <option value="completed" {{ 'selected' if form.get('status') == 'completed' }}>Completed</option></select></div>
+                {% endif %}
+            </div>
+        </fieldset>
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">{{ 'Create deadline' if mode == 'create' else 'Save changes' }}</button>
+            <a href="{{ url_for('admin.deadlines') }}" class="btn btn-outline">Cancel</a></div>
+    </form>
+</div>
+{% endblock %}

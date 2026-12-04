@@ -1,0 +1,85 @@
+{% extends "layouts/app.html" %}
+{% from "macros.html" import status_badge, none_badge, progress_bar %}
+
+{% block title %}{{ project.title }} | {{ app_name }}{% endblock %}
+{% block page_title %}Project details{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <span class="eyebrow">Project</span>
+        <h1>{{ project.title }}</h1>
+        <p class="muted">{{ project.student_name }} &middot; {{ project.matric_no }}</p>
+    </div>
+    <div class="page-header-actions">
+        <a class="btn btn-outline" href="{{ url_for('admin.projects') }}">Back to projects</a>
+        <a class="btn btn-outline" href="{{ url_for('admin.milestone_create', project_id=project.id) }}">Add milestone</a>
+        {% if project.lecturer_id %}
+        <a class="btn btn-primary" href="{{ url_for('admin.assignment_change', project_id=project.id) }}">Change supervisor</a>
+        {% else %}
+        <a class="btn btn-primary" href="{{ url_for('admin.assignments', student_id=project.student_id) }}">Assign supervisor</a>
+        {% endif %}
+    </div>
+</div>
+
+<div class="dashboard-grid">
+    <section class="panel">
+        <div class="panel-header"><div><h2>Overview</h2></div></div>
+        <dl class="detail-list">
+            <div><dt>Student</dt><dd><a href="{{ url_for('admin.user_detail', user_id=project.student_id) }}">{{ project.student_name }}</a></dd></div>
+            <div><dt>Supervisor</dt><dd>{% if project.lecturer_name %}<a href="{{ url_for('admin.user_detail', user_id=project.lecturer_id) }}">{{ project.lecturer_name }}</a>{% if not project.lecturer_active %} (inactive){% endif %}{% else %}Not assigned{% endif %}</dd></div>
+            <div><dt>Session</dt><dd>{{ project.session_name or '—' }}</dd></div>
+            <div><dt>Topic</dt><dd>{{ project.topic_title or '—' }}</dd></div>
+            <div><dt>Topic approval</dt><dd>{% if project.topic_status %}{{ status_badge(project.topic_status) }}{% else %}{{ none_badge('No topic') }}{% endif %}</dd></div>
+            <div><dt>Submission status</dt><dd>{% if project.submission_status %}{{ status_badge(project.submission_status) }}{% else %}{{ none_badge('Nothing submitted') }}{% endif %}</dd></div>
+            <div><dt>Project status</dt><dd>{{ status_badge(project.status) }}</dd></div>
+        </dl>
+        {% if project.description %}<p class="prewrap">{{ project.description }}</p>{% endif %}
+        <h3>Progress</h3>
+        {{ progress_bar(project.progress) }}
+        <p class="muted">{{ project.milestone_done }} of {{ project.milestone_total }} milestones completed{% if project.milestone_overdue %}; {{ project.milestone_overdue }} overdue{% endif %}.</p>
+        <form method="post" action="{{ url_for('admin.project_status', project_id=project.id) }}" class="filter-bar">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <div class="filter-field"><label for="status">Change project status</label>
+                <select id="status" name="status">{% for s in ('pending', 'active', 'completed') %}<option value="{{ s }}" {{ 'selected' if project.status == s }}>{{ s|title }}</option>{% endfor %}</select></div>
+            <div class="filter-actions"><button type="submit" class="btn btn-primary">Update status</button></div>
+        </form>
+    </section>
+
+    <aside class="side-stack">
+        <section class="panel">
+            <div class="panel-header"><div><h2>Supervisor history</h2></div></div>
+            {% if history %}<ul class="item-list">{% for h in history %}
+                <li><strong>{{ h.lecturer_name }}</strong>
+                    <small>{{ h.assigned_at[:10] }}{% if h.admin_name %} &middot; by {{ h.admin_name }}{% endif %} &middot; {{ 'Current' if h.is_active else 'Replaced' }}</small></li>
+            {% endfor %}</ul>{% else %}<p class="empty-inline">No assignment history recorded.</p>{% endif %}
+        </section>
+    </aside>
+</div>
+
+<section class="panel">
+    <div class="panel-header"><div><h2>Milestones</h2></div></div>
+    {% if milestones %}
+    <div class="table-wrap"><table class="data-table">
+        <thead><tr><th>Milestone</th><th>Due date</th><th>Status</th><th></th></tr></thead>
+        <tbody>{% for m in milestones %}
+            <tr><td><strong>{{ m.title }}</strong>{% if m.description %}<small class="cell-note">{{ m.description }}</small>{% endif %}</td>
+                <td class="cell-date">{{ m.due_date }}</td>
+                <td>{% if m.is_overdue %}<span class="badge badge-overdue">Overdue {{ m.days_late }}d</span>{% else %}{{ status_badge(m.status) }}{% endif %}</td>
+                <td class="cell-actions"><a class="btn btn-small btn-outline" href="{{ url_for('admin.milestone_edit', milestone_id=m.id) }}">Edit</a></td></tr>
+        {% endfor %}</tbody></table></div>
+    {% else %}<p class="empty-inline">No milestones set for this project.</p>{% endif %}
+</section>
+
+<section class="panel">
+    <div class="panel-header"><div><h2>Submissions</h2></div></div>
+    {% if submissions %}
+    <div class="table-wrap"><table class="data-table">
+        <thead><tr><th>Document</th><th>Version</th><th>File</th><th>Status</th><th>Submitted</th></tr></thead>
+        <tbody>{% for s in submissions %}
+            <tr><td><strong>{{ s.document_type }}</strong></td><td>v{{ s.version }}</td><td>{{ s.original_name }}</td>
+                <td>{{ status_badge(s.status) }}</td><td class="cell-date">{{ s.submitted_at[:10] }}</td></tr>
+        {% endfor %}</tbody></table></div>
+    {% else %}<p class="empty-inline">The student has not submitted any documents.</p>{% endif %}
+</section>
+{% endblock %}

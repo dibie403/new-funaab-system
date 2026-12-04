@@ -1,0 +1,60 @@
+{% extends "layouts/app.html" %}
+{% from "macros.html" import status_badge %}
+
+{% block title %}Deadlines | {{ app_name }}{% endblock %}
+{% block page_title %}Deadlines{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <span class="eyebrow">Administration</span>
+        <h1>Deadlines and milestones</h1>
+        <p class="muted">Set due dates for one project or for every open project in a session, and watch for overdue work.</p>
+    </div>
+    <div class="page-header-actions">
+        <a class="btn btn-primary" href="{{ url_for('admin.milestone_create') }}">Create deadline</a>
+    </div>
+</div>
+
+<section class="stat-grid stat-grid-3">
+    <article class="stat-card"><span class="stat-label">All milestones</span><strong class="stat-value">{{ summary.total }}</strong><span class="stat-note">Across all projects</span></article>
+    <a class="stat-card stat-link{{ ' stat-attention' if summary.overdue }}" href="{{ url_for('admin.deadlines', status='overdue') }}"><span class="stat-label">Overdue</span><strong class="stat-value">{{ summary.overdue }}</strong><span class="stat-note">Pending and past due</span></a>
+    <article class="stat-card"><span class="stat-label">Completed</span><strong class="stat-value">{{ summary.completed }}</strong><span class="stat-note">{{ summary.pending }} still pending</span></article>
+</section>
+
+<section class="panel">
+    <nav class="tab-bar" aria-label="Deadline views">
+        {% for key, label in (('', 'All'), ('overdue', 'Overdue'), ('upcoming', 'Upcoming'), ('completed', 'Completed')) %}
+        <a class="tab{{ ' active' if status == key }}" href="{{ url_for('admin.deadlines', status=key, session_id=session_id, search=search) }}">{{ label }}</a>
+        {% endfor %}
+    </nav>
+    <form method="get" action="{{ url_for('admin.deadlines') }}" class="filter-bar">
+        <input type="hidden" name="status" value="{{ status }}">
+        <div class="filter-field"><label for="search">Search</label>
+            <input type="search" id="search" name="search" value="{{ search }}" placeholder="Milestone, student or project"></div>
+        <div class="filter-field"><label for="session_id">Session</label>
+            <select id="session_id" name="session_id"><option value="">All sessions</option>
+                {% for s in sessions %}<option value="{{ s.id }}" {{ 'selected' if session_id == s.id|string }}>{{ s.name }}</option>{% endfor %}</select></div>
+        <div class="filter-actions"><button type="submit" class="btn btn-primary">Apply filters</button>
+            <a class="btn btn-outline" href="{{ url_for('admin.deadlines') }}">Reset</a></div>
+    </form>
+
+    {% if milestones %}
+    <p class="result-count">{{ milestones|length }} milestone{{ '' if milestones|length == 1 else 's' }}</p>
+    <div class="table-wrap"><table class="data-table">
+        <thead><tr><th>Milestone</th><th>Student / project</th><th>Session</th><th>Due date</th><th>Status</th><th class="align-right"></th></tr></thead>
+        <tbody>{% for m in milestones %}
+            <tr><td><strong>{{ m.title }}</strong>{% if m.description %}<small class="cell-note">{{ m.description }}</small>{% endif %}</td>
+                <td>{{ m.student_name }}<small class="cell-note">{{ m.project_title }}</small></td>
+                <td>{{ m.session_name or '—' }}</td>
+                <td class="cell-date">{{ m.due_date }}</td>
+                <td>{% if m.is_overdue %}<span class="badge badge-overdue">Overdue {{ m.days_late }} day{{ '' if m.days_late == 1 else 's' }}</span>{% else %}{{ status_badge(m.status) }}{% endif %}</td>
+                <td class="cell-actions"><a class="btn btn-small btn-outline" href="{{ url_for('admin.milestone_edit', milestone_id=m.id) }}">Edit</a></td></tr>
+        {% endfor %}</tbody></table></div>
+    {% else %}
+    <div class="empty-state"><h3>{{ 'No overdue milestones' if status == 'overdue' else 'No milestones found' }}</h3>
+        <p>{{ 'Everything is on schedule.' if status == 'overdue' else 'Create a deadline or change the filters.' }}</p>
+        <a class="btn btn-primary" href="{{ url_for('admin.milestone_create') }}">Create deadline</a></div>
+    {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,42 @@
+{% extends "layouts/app.html" %}
+
+{% block title %}{{ 'Create topic' if mode == 'create' else 'Edit topic' }} | {{ app_name }}{% endblock %}
+{% block page_title %}{{ 'Create topic' if mode == 'create' else 'Edit topic' }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <span class="eyebrow">Project topics</span>
+        <h1>{{ 'Create project topic' if mode == 'create' else 'Edit project topic' }}</h1>
+        <p class="muted">Topics belong to an academic session. Save as a draft or publish straight away.</p>
+    </div>
+    <div class="page-header-actions"><a class="btn btn-outline" href="{{ url_for('admin.topics') }}">Back to topics</a></div>
+</div>
+
+{% if not sessions %}
+<div class="alert alert-info"><span>There is no open academic session. <a href="{{ url_for('admin.session_create') }}">Create a session</a> first.</span></div>
+{% endif %}
+
+<div class="form-card">
+    <form method="post" class="form" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div class="form-group"><label for="title">Topic title</label>
+            <input type="text" id="title" name="title" maxlength="200" required value="{{ form.get('title', '') }}"></div>
+        <div class="form-group"><label for="description">Description</label>
+            <textarea id="description" name="description" rows="6" maxlength="5000" required>{{ form.get('description', '') }}</textarea></div>
+        <div class="form-group"><label for="session_id">Academic session</label>
+            <select id="session_id" name="session_id" required>
+                <option value="">Select session</option>
+                {% for s in sessions %}<option value="{{ s.id }}" {{ 'selected' if form.get('session_id') == s.id }}>{{ s.name }}{{ ' (closed)' if s.is_closed }}</option>{% endfor %}
+            </select></div>
+        {% if mode == 'create' %}
+        <div class="form-group checkbox-group"><label class="checkbox-label">
+            <input type="checkbox" name="publish" {{ 'checked' if form.get('publish') }}><span>Publish immediately</span></label>
+            <small class="field-help">Leave unticked to save as a draft.</small></div>
+        {% endif %}
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">{{ 'Create topic' if mode == 'create' else 'Save changes' }}</button>
+            <a href="{{ url_for('admin.topics') }}" class="btn btn-outline">Cancel</a></div>
+    </form>
+</div>
+{% endblock %}

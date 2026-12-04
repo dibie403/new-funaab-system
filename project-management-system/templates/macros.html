@@ -1,0 +1,40 @@
+{% macro status_badge(status) -%}
+    <span class="badge badge-{{ status|lower|replace('_', '-') }}">{{ status|replace('_', ' ')|title }}</span>
+{%- endmacro %}
+
+{% macro account_badge(is_active) -%}
+    {% if is_active %}
+        <span class="badge badge-active">Active</span>
+    {% else %}
+        <span class="badge badge-inactive">Inactive</span>
+    {% endif %}
+{%- endmacro %}
+
+{% macro progress_bar(percent) -%}
+    <div class="progress-block compact">
+        <div class="progress-label"><span>{{ percent }}%</span></div>
+        <div class="progress"><span class="progress-bar" style="width: {{ percent }}%"></span></div>
+    </div>
+{%- endmacro %}
+
+{% macro none_badge(text) -%}
+    <span class="badge badge-none">{{ text }}</span>
+{%- endmacro %}
+
+{% macro post_button(url, label, css, token, confirm=None, next_value=None) -%}
+    <form method="post" action="{{ url }}" class="inline-form"
+          {% if confirm %}data-confirm="{{ confirm }}"{% endif %}>
+        <input type="hidden" name="csrf_token" value="{{ token }}">
+        {% if next_value %}<input type="hidden" name="next" value="{{ next_value }}">{% endif %}
+        <button type="submit" class="btn btn-small {{ css }}">{{ label }}</button>
+    </form>
+{%- endmacro %}
+
+{% macro state_badge(state) -%}
+    {%- if state -%}<span class="badge badge-{{ state[0]|replace('_', '-') }}">{{ state[1] }}</span>{%- endif -%}
+{%- endmacro %}
+
+{% macro availability_badge(availability) -%}
+    {%- set css = {'available': 'active', 'taken': 'inactive', 'mine': 'current', 'closed': 'closed'}[availability[0]] -%}
+    <span class="badge badge-{{ css }}">{{ availability[1] }}</span>
+{%- endmacro %}

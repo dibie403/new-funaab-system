@@ -1,0 +1,26 @@
+{% extends "layouts/app.html" %}
+
+{% block title %}Edit topic | {{ app_name }}{% endblock %}
+{% block page_title %}Edit Topic{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <span class="eyebrow">My proposed topics</span>
+        <h1>Edit topic</h1>
+        <p class="muted">Visible only to you and your assigned students. A topic cannot be edited once a student has chosen it.</p>
+    </div>
+    <div class="page-header-actions"><a class="btn btn-outline" href="{{ url_for('lecturer.dashboard') }}#my-topics">Back to dashboard</a></div>
+</div>
+
+<section class="panel">
+    <form method="post" class="form" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div class="form-group"><label for="title">Topic title</label>
+            <input type="text" id="title" name="title" maxlength="{{ title_max }}" required value="{{ form.get('title', '') }}"></div>
+        <div class="form-group"><label for="description">Description</label>
+            <textarea id="description" name="description" rows="8" maxlength="{{ desc_max }}" required>{{ form.get('description', '') }}</textarea></div>
+        <div class="form-actions"><button type="submit" class="btn btn-primary">Save changes</button></div>
+    </form>
+</section>
+{% endblock %}

@@ -1,0 +1,171 @@
+{% extends "layouts/app.html" %}
+{% from "macros.html" import account_badge, status_badge %}
+
+{% block title %}Administrator dashboard | {{ app_name }}{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <span class="eyebrow">Administration</span>
+        <h1>Administrator dashboard</h1>
+        <p class="muted">Overview of accounts, projects and items waiting for action.</p>
+    </div>
+    <div class="page-header-actions">
+        <a class="btn btn-primary" href="{{ url_for('admin.user_create', role='student') }}">Add student</a>
+        <a class="btn btn-outline" href="{{ url_for('admin.user_create', role='lecturer') }}">Add lecturer</a>
+    </div>
+</div>
+
+{% if not current_session %}
+<div class="alert alert-info">
+    <span>No active academic session is set. <a href="{{ url_for('admin.sessions') }}">Create or select a session</a> so projects can be linked to the right academic year.</span>
+</div>
+{% endif %}
+
+<section class="stat-grid stat-grid-3" aria-label="Summary">
+    <a class="stat-card stat-link" href="{{ url_for('admin.users', role='student') }}">
+        <span class="stat-label">Total students</span>
+        <strong class="stat-value">{{ stats.students }}</strong>
+        <span class="stat-note">Registered student accounts</span>
+    </a>
+    <a class="stat-card stat-link" href="{{ url_for('admin.users', role='lecturer') }}">
+        <span class="stat-label">Total lecturers</span>
+        <strong class="stat-value">{{ stats.lecturers }}</strong>
+        <span class="stat-note">Registered lecturer accounts</span>
+    </a>
+    <a class="stat-card stat-link" href="{{ url_for('admin.projects') }}">
+        <span class="stat-label">Total projects</span>
+        <strong class="stat-value">{{ stats.projects }}</strong>
+        <span class="stat-note">{{ stats.active_projects }} currently active</span>
+    </a>
+    <a class="stat-card stat-link{{ ' stat-attention' if stats.pending_topics }}" href="{{ url_for('admin.topics') }}">
+        <span class="stat-label">Pending topic approvals</span>
+        <strong class="stat-value">{{ stats.pending_topics }}</strong>
+        <span class="stat-note">Topics awaiting a decision</span>
+    </a>
+    <a class="stat-card stat-link{{ ' stat-attention' if stats.pending_submissions }}" href="{{ url_for('admin.reports') }}">
+        <span class="stat-label">Pending submissions</span>
+        <strong class="stat-value">{{ stats.pending_submissions }}</strong>
+        <span class="stat-note">Documents awaiting review</span>
+    </a>
+    <a class="stat-card stat-link" href="{{ url_for('admin.sessions') }}">
+        <span class="stat-label">Active academic session</span>
+        {% if current_session %}
+        <strong class="stat-text">{{ current_session.name }}</strong>
+        <span class="stat-note">{{ current_session.start_date }} to {{ current_session.end_date }}</span>
+        {% else %}
+        <strong class="stat-text">None set</strong>
+        <span class="stat-note">Select a current session</span>
+        {% endif %}
+    </a>
+</section>
+
+<div class="dashboard-grid">
+    <section class="panel">
+        <div class="panel-header">
+            <div>
+                <h2>Recent accounts</h2>
+                <p class="muted">The latest student and lecturer accounts created.</p>
+            </div>
+            <a class="text-link" href="{{ url_for('admin.users') }}">View all accounts</a>
+        </div>
+
+        {% if recent_users %}
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Name</th>
+                        <th>Role</th>
+                        <th>Identity no.</th>
+                        <th>Status</th>
+                        <th></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in recent_users %}
+                    <tr>
+                        <td>
+                            <strong>{{ user.full_name }}</strong>
+                            <small class="cell-note">{{ user.email }}</small>
+                        </td>
+                        <td><span class="badge badge-role">{{ user.role|capitalize }}</span></td>
+                        <td>{{ (user.matric_no if user.role == 'student' else user.staff_no) or '—' }}</td>
+                        <td>{{ account_badge(user.is_active) }}</td>
+                        <td class="cell-actions">
+                            <a class="btn btn-small btn-outline" href="{{ url_for('admin.user_edit', user_id=user.id) }}">Edit</a>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <div class="empty-state">
+            <h3>No accounts yet</h3>
+            <p>Create the first student or lecturer account to get started.</p>
+            <div class="empty-actions">
+                <a class="btn btn-primary" href="{{ url_for('admin.user_create', role='student') }}">Add student</a>
+                <a class="btn btn-outline" href="{{ url_for('admin.user_create', role='lecturer') }}">Add lecturer</a>
+            </div>
+        </div>
+        {% endif %}
+    </section>
+
+    <aside class="side-stack">
+        <section class="panel">
+            <div class="panel-header">
+                <div><h2>Topics awaiting approval</h2></div>
+                <a class="text-link" href="{{ url_for('admin.topics') }}">Open</a>
+            </div>
+            {% if topics_waiting %}
+            <ul class="item-list">
+                {% for topic in topics_waiting %}
+                <li>
+                    <strong>{{ topic.title }}</strong>
+                    <small>{{ topic.proposer_name or 'Administrator' }} &middot; {{ topic.created_at[:10] }}</small>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p class="empty-inline">No topics are waiting for approval.</p>
+            {% endif %}
+        </section>
+
+        <section class="panel">
+            <div class="panel-header">
+                <div><h2>Submissions awaiting review</h2></div>
+            </div>
+            {% if submissions_waiting %}
+            <ul class="item-list">
+                {% for sub in submissions_waiting %}
+                <li>
+                    <strong>{{ sub.document_type }} &middot; v{{ sub.version }}</strong>
+                    <small>{{ sub.student_name }} &middot; {{ sub.submitted_at[:10] }}</small>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p class="empty-inline">No submissions are waiting for review.</p>
+            {% endif %}
+        </section>
+
+        {% if stats.inactive_accounts or stats.unassigned_projects %}
+        <section class="panel">
+            <div class="panel-header"><div><h2>Needs attention</h2></div></div>
+            <ul class="item-list">
+                {% if stats.inactive_accounts %}
+                <li><strong>{{ stats.inactive_accounts }} deactivated account{{ '' if stats.inactive_accounts == 1 else 's' }}</strong>
+                    <small>These users cannot log in.</small></li>
+                {% endif %}
+                {% if stats.unassigned_projects %}
+                <li><strong>{{ stats.unassigned_projects }} project{{ '' if stats.unassigned_projects == 1 else 's' }} without a supervisor</strong>
+                    <small><a href="{{ url_for('admin.assignments') }}">Supervisor assignments</a></small></li>
+                {% endif %}
+            </ul>
+        </section>
+        {% endif %}
+    </aside>
+</div>
+{% endblock %}

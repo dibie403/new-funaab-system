@@ -1,0 +1,57 @@
+{% extends "layouts/app.html" %}
+{% from "macros.html" import state_badge %}
+
+{% block title %}Propose a topic | {{ app_name }}{% endblock %}
+{% block page_title %}Propose Topic{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <span class="eyebrow">Project topics</span>
+        <h1>Propose a topic</h1>
+        <p class="muted">Submit your own project idea for your supervisor to review.</p>
+    </div>
+</div>
+
+<section class="panel">
+    <div class="panel-header"><div><h2>New proposal</h2></div></div>
+    {% if block_reason %}
+    <div class="alert alert-info"><span>{{ block_reason }}</span></div>
+    {% else %}
+    {% if not has_supervisor %}
+    <div class="alert alert-info"><span>You have no supervisor yet. Your proposal will be reviewed once the administrator assigns one.</span></div>
+    {% endif %}
+    <form method="post" class="form" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div class="form-group"><label for="title">Project title</label>
+            <input type="text" id="title" name="title" maxlength="200" required value="{{ form.get('title', '') }}"></div>
+        <div class="form-group"><label for="description">Project description</label>
+            <textarea id="description" name="description" rows="6" maxlength="5000" required>{{ form.get('description', '') }}</textarea>
+            <small class="field-help">Explain the problem, your approach and the expected outcome (at least 20 characters).</small></div>
+        <div class="form-actions"><button type="submit" class="btn btn-primary">Submit for review</button></div>
+    </form>
+    {% endif %}
+</section>
+
+<section class="panel">
+    <div class="panel-header"><div><h2>My proposals</h2></div></div>
+    {% if proposals %}
+    <div class="table-wrap"><table class="data-table">
+        <thead><tr><th>Proposed title</th><th>Submitted</th><th>Approval status</th><th>Supervisor comment</th><th class="align-right"></th></tr></thead>
+        <tbody>{% for p in proposals %}
+            <tr><td><strong>{{ p.title }}</strong><small class="cell-note">{{ p.session_name or '' }}</small></td>
+                <td class="cell-date">{{ p.submitted_on[:10] }}</td>
+                <td>{{ state_badge(p.state) }}</td>
+                <td>{{ p.review_comment or '—' }}{% if p.reviewer_name %}<small class="cell-note">{{ p.reviewer_name }}</small>{% endif %}</td>
+                <td class="cell-actions">
+                    {% if p.status == 'revision_requested' %}<a class="btn btn-small btn-primary" href="{{ url_for('student.proposal_edit', topic_id=p.id) }}">Edit and resubmit</a>{% endif %}
+                    {% if p.status in ('pending', 'revision_requested') %}
+                    <form method="post" action="{{ url_for('student.proposal_withdraw', topic_id=p.id) }}" class="inline-form" data-confirm="Withdraw &quot;{{ p.title }}&quot;? You can then submit a new proposal or choose a published topic.">
+                        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                        <button type="submit" class="btn btn-small btn-danger-soft">Withdraw</button></form>
+                    {% endif %}
+                </td></tr>
+        {% endfor %}</tbody></table></div>
+    {% else %}<p class="empty-inline">You have not proposed a topic yet.</p>{% endif %}
+</section>
+{% endblock %}

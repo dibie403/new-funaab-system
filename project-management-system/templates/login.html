@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+
+{% block title %}Log in | {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="auth-layout">
+    <div class="auth-info">
+        <span class="eyebrow">Final-year project management</span>
+        <h1>Welcome back.</h1>
+        <p>
+            Log in to manage project topics, submissions, feedback and deadlines.
+            Your dashboard is based on your role.
+        </p>
+        <ul class="auth-points">
+            <li>Administrators manage accounts and academic sessions.</li>
+            <li>Lecturers review assigned projects and submissions.</li>
+            <li>Students submit work and track their progress.</li>
+        </ul>
+        <p class="auth-help">No account? Contact the project administrator. Public registration is disabled.</p>
+    </div>
+
+    <div class="auth-card">
+        <h2>Log in</h2>
+        <p class="muted">Enter the email address and password for your account.</p>
+
+        <form method="post" action="{{ url_for('auth.login') }}" class="form" novalidate>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+            <div class="form-group">
+                <label for="email">Email address</label>
+                <input type="email" id="email" name="email" value="{{ email }}"
+                       autocomplete="email" required autofocus
+                       placeholder="name@funaab.edu.ng">
+            </div>
+
+            <div class="form-group">
+                <label for="password">Password</label>
+                <input type="password" id="password" name="password"
+                       autocomplete="current-password" required
+                       placeholder="Enter your password">
+            </div>
+
+            <button type="submit" class="btn btn-primary btn-block">Log in</button>
+        </form>
+
+        <p class="security-note">
+            For security, your session ends when you log out. Never share your password.
+        </p>
+    </div>
+</section>
+{% endblock %}

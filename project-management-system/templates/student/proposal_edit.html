@@ -1,0 +1,31 @@
+{% extends "layouts/app.html" %}
+
+{% block title %}Revise proposal | {{ app_name }}{% endblock %}
+{% block page_title %}Revise proposal{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <span class="eyebrow">Topic proposal</span>
+        <h1>Revise and resubmit</h1>
+        <p class="muted">Your supervisor asked for changes. Update the proposal and resubmit it for review.</p>
+    </div>
+    <div class="page-header-actions"><a class="btn btn-outline" href="{{ url_for('student.propose_topic') }}">Back to proposals</a></div>
+</div>
+
+{% if proposal.review_comment %}
+<div class="alert alert-info"><span><strong>Supervisor comment:</strong> {{ proposal.review_comment }}</span></div>
+{% endif %}
+
+<div class="form-card">
+    <form method="post" class="form" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div class="form-group"><label for="title">Project title</label>
+            <input type="text" id="title" name="title" maxlength="200" required value="{{ form.get('title', '') }}"></div>
+        <div class="form-group"><label for="description">Project description</label>
+            <textarea id="description" name="description" rows="6" maxlength="5000" required>{{ form.get('description', '') }}</textarea></div>
+        <div class="form-actions"><button type="submit" class="btn btn-primary">Resubmit for review</button>
+            <a href="{{ url_for('student.propose_topic') }}" class="btn btn-outline">Cancel</a></div>
+    </form>
+</div>
+{% endblock %}

@@ -1,0 +1,88 @@
+{% extends "layouts/app.html" %}
+{% from "macros.html" import status_badge, none_badge, post_button %}
+
+{% block title %}Project topics | {{ app_name }}{% endblock %}
+{% block page_title %}Project Topics{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <span class="eyebrow">Administration</span>
+        <h1>Project topics</h1>
+        <p class="muted">Create and publish topics, and follow the approval status of topics proposed by students.</p>
+    </div>
+    <div class="page-header-actions">
+        <a class="btn btn-primary" href="{{ url_for('admin.topic_create') }}">Create topic</a>
+        <a class="btn btn-outline" href="{{ url_for('admin.topics', source='student') }}">Student proposals</a>
+    </div>
+</div>
+
+<section class="stat-grid stat-grid-3">
+    <article class="stat-card"><span class="stat-label">Drafts</span><strong class="stat-value">{{ summary.drafts }}</strong><span class="stat-note">Not yet published</span></article>
+    <article class="stat-card"><span class="stat-label">Published</span><strong class="stat-value">{{ summary.published }}</strong><span class="stat-note">Open to students</span></article>
+    <article class="stat-card"><span class="stat-label">Proposals awaiting review</span><strong class="stat-value">{{ summary.proposals_pending }}</strong><span class="stat-note">{{ summary.approved }} approved &middot; {{ summary.rejected }} rejected / revision</span></article>
+</section>
+
+<section class="panel">
+    <form method="get" action="{{ url_for('admin.topics') }}" class="filter-bar">
+        <div class="filter-field"><label for="search">Search</label>
+            <input type="search" id="search" name="search" value="{{ search }}" placeholder="Title, description or student"></div>
+        <div class="filter-field"><label for="session_id">Session</label>
+            <select id="session_id" name="session_id"><option value="">All sessions</option>
+                {% for s in sessions %}<option value="{{ s.id }}" {{ 'selected' if session_id == s.id }}>{{ s.name }}</option>{% endfor %}</select></div>
+        <div class="filter-field"><label for="status">Status</label>
+            <select id="status" name="status"><option value="">All statuses</option>
+                {% for s in status_filters %}<option value="{{ s }}" {{ 'selected' if status == s }}>{{ s|replace('_', ' ')|title }}</option>{% endfor %}</select></div>
+        <div class="filter-field"><label for="source">Source</label>
+            <select id="source" name="source">
+                <option value="" {{ 'selected' if not source }}>All topics</option>
+                <option value="admin" {{ 'selected' if source == 'admin' }}>Created by administrator</option>
+                <option value="student" {{ 'selected' if source == 'student' }}>Proposed by students</option></select></div>
+        <div class="filter-field"><label for="archived">Archive</label>
+            <select id="archived" name="archived">
+                <option value="active" {{ 'selected' if archived == 'active' }}>Not archived</option>
+                <option value="archived" {{ 'selected' if archived == 'archived' }}>Archived only</option>
+                <option value="all" {{ 'selected' if archived == 'all' }}>Everything</option></select></div>
+        <div class="filter-actions">
+            <button type="submit" class="btn btn-primary">Apply filters</button>
+            <a class="btn btn-outline" href="{{ url_for('admin.topics') }}">Reset</a></div>
+    </form>
+
+    {% if topics %}
+    <p class="result-count">{{ topics|length }} topic{{ '' if topics|length == 1 else 's' }} found</p>
+    <div class="table-wrap"><table class="data-table">
+        <thead><tr><th>Topic</th><th>Source</th><th>Session</th><th>Approval status</th><th>Projects</th><th class="align-right">Actions</th></tr></thead>
+        <tbody>
+        {% for t in topics %}
+        <tr>
+            <td><a href="{{ url_for('admin.topic_detail', topic_id=t.id) }}"><strong>{{ t.title }}</strong></a>
+                <small class="cell-note">{{ t.created_at[:10] }}</small></td>
+            <td>{% if t.is_student_proposal %}{{ t.proposer_name or 'Student' }}<small class="cell-note">{{ t.proposer_matric or '' }}</small>{% else %}Administrator{% endif %}</td>
+            <td>{{ t.session_name or '—' }}</td>
+            <td>{{ status_badge(t.display_status) }}{% if t.is_archived %} <span class="badge badge-archived">Archived</span>{% endif %}</td>
+            <td>{{ t.project_count }}</td>
+            <td class="cell-actions">
+                <a class="btn btn-small btn-outline" href="{{ url_for('admin.topic_detail', topic_id=t.id) }}">View</a>
+                {% if not t.is_student_proposal and not t.is_archived %}
+                    <a class="btn btn-small btn-outline" href="{{ url_for('admin.topic_edit', topic_id=t.id) }}">Edit</a>
+                    {% if t.display_status == 'draft' %}
+                        {{ post_button(url_for('admin.topic_publish', topic_id=t.id), 'Publish', 'btn-success-soft', csrf_token, confirm='Publish this topic to students?') }}
+                    {% endif %}
+                {% endif %}
+                {% if t.is_archived %}
+                    {{ post_button(url_for('admin.topic_restore', topic_id=t.id), 'Restore', 'btn-outline', csrf_token) }}
+                {% else %}
+                    {{ post_button(url_for('admin.topic_archive', topic_id=t.id), 'Archive', 'btn-danger-soft', csrf_token, confirm='Archive this topic? Students will no longer see it.') }}
+                {% endif %}
+            </td>
+        </tr>
+        {% endfor %}
+        </tbody></table></div>
+    {% else %}
+    <div class="empty-state"><h3>No topics found</h3>
+        <p>Try changing the filters, or create a topic.</p>
+        <div class="empty-actions"><a class="btn btn-primary" href="{{ url_for('admin.topic_create') }}">Create topic</a>
+            <a class="btn btn-outline" href="{{ url_for('admin.topics') }}">Clear filters</a></div></div>
+    {% endif %}
+</section>
+{% endblock %}

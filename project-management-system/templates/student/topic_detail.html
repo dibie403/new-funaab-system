@@ -1,0 +1,35 @@
+{% extends "layouts/app.html" %}
+{% from "macros.html" import availability_badge %}
+
+{% block title %}{{ topic.title }} | {{ app_name }}{% endblock %}
+{% block page_title %}Topic details{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <span class="eyebrow">Project topic</span>
+        <h1>{{ topic.title }}</h1>
+        <p>{{ availability_badge(topic.availability) }} <span class="muted">{{ topic.session_name }}</span></p>
+        {% if topic.lecturer_name %}<p class="muted">Proposed by your supervisor, {{ topic.lecturer_name }}</p>{% endif %}
+    </div>
+    <div class="page-header-actions"><a class="btn btn-outline" href="{{ url_for('student.topics') }}">Back to topics</a></div>
+</div>
+
+<section class="panel">
+    <div class="panel-header"><div><h2>Description</h2></div></div>
+    <p class="prewrap">{{ topic.description }}</p>
+</section>
+
+<section class="panel">
+    <div class="panel-header"><div><h2>Choose this topic</h2></div></div>
+    {% if block_reason %}
+    <div class="alert alert-info"><span>{{ block_reason }}</span></div>
+    {% else %}
+    <p>Choosing this topic makes it your project topic and sets your project title to match. This cannot be undone without the project office.</p>
+    <form method="post" action="{{ url_for('student.topic_select', topic_id=topic.id) }}" data-confirm="Choose &quot;{{ topic.title }}&quot; as your project topic?">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <button type="submit" class="btn btn-primary">Choose this topic</button>
+    </form>
+    {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,75 @@
+{% extends "layouts/app.html" %}
+{% from "macros.html" import status_badge %}
+
+{% block title %}Review {{ submission.document_type }} | {{ app_name }}{% endblock %}
+{% block page_title %}Review submission{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <span class="eyebrow">{{ submission.student_name }} &middot; {{ submission.matric_no }}</span>
+        <h1>{{ submission.document_type }} <small class="muted">version {{ submission.version }}</small></h1>
+        <p>{{ status_badge(submission.status) }} <span class="muted">{{ submission.project_title }}</span></p>
+    </div>
+    <div class="page-header-actions">
+        <a class="btn btn-outline" href="{{ url_for('lecturer.submissions') }}">Back to submissions</a>
+        <a class="btn btn-primary" href="{{ url_for('lecturer.submission_download', submission_id=submission.id) }}">Download document</a>
+    </div>
+</div>
+
+<div class="dashboard-grid">
+    <section class="panel">
+        <div class="panel-header"><div><h2>Document</h2></div></div>
+        <dl class="detail-list">
+            <div><dt>File</dt><dd>{{ submission.original_name }} ({{ (submission.file_size / 1024)|round(0)|int }} KB)</dd></div>
+            <div><dt>Version</dt><dd>{{ submission.version }}</dd></div>
+            <div><dt>Submitted</dt><dd>{{ submission.submitted_at[:16] }}</dd></div>
+            <div><dt>Status</dt><dd>{{ status_badge(submission.status) }}</dd></div>
+            {% if submission.reviewed_at %}<div><dt>Decided</dt><dd>{{ submission.reviewed_at[:16] }} by {{ submission.reviewer_name or '—' }}</dd></div>{% endif %}
+        </dl>
+    </section>
+
+    <section class="panel">
+        <div class="panel-header"><div><h2>{{ 'Your decision' if can_decide else 'Add a comment' }}</h2></div></div>
+        {% if not can_decide %}
+        <div class="alert alert-info"><span>This version has been decided and cannot be changed. If it needs more work, the student uploads a new version. You can still add a comment.</span></div>
+        {% endif %}
+        <form method="post" action="{{ url_for('lecturer.submission_decide', submission_id=submission.id) }}" class="form decision-form" novalidate>
+            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+            <div class="form-group"><label for="comment">Feedback to the student</label>
+                <textarea id="comment" name="comment" rows="5" maxlength="3000"></textarea>
+                <small class="field-help">Required to reject, request a revision, or send a comment. Optional when approving. This applies to version {{ submission.version }} only.</small></div>
+            <div class="decision-actions">
+                {% if can_decide %}
+                <button type="submit" name="action" value="approved" class="btn btn-success-soft" data-confirm-message="Approve version {{ submission.version }}? This applies to this version only.">Approve</button>
+                <button type="submit" name="action" value="revision_requested" class="btn btn-outline">Request revision</button>
+                <button type="submit" name="action" value="rejected" class="btn btn-danger-soft">Reject</button>
+                {% endif %}
+                <button type="submit" name="action" value="feedback" class="btn btn-outline">Send comment only</button>
+            </div>
+        </form>
+    </section>
+</div>
+
+<section class="panel">
+    <div class="panel-header"><div><h2>Feedback on this version</h2></div></div>
+    {% if feedback %}
+    <ul class="item-list">{% for f in feedback %}
+        <li><strong>{{ f.lecturer_name }}</strong> {% if f.decision %}{{ status_badge(f.decision) }}{% else %}<span class="badge badge-none">Comment</span>{% endif %}
+            <p class="prewrap">{{ f.message or 'No comment was added.' }}</p><small>{{ f.created_at[:16] }}</small></li>
+    {% endfor %}</ul>
+    {% else %}<p class="empty-inline">No feedback has been given on this version yet.</p>{% endif %}
+</section>
+
+<section class="panel">
+    <div class="panel-header"><div><h2>All versions of {{ submission.document_type }}</h2></div></div>
+    <div class="table-wrap"><table class="data-table">
+        <thead><tr><th>Version</th><th>Submitted</th><th>Status</th><th>Decided</th><th></th></tr></thead>
+        <tbody>{% for v in versions %}
+            <tr{{ ' class=version-current' if v.id == submission.id }}><td>v{{ v.version }}{{ ' (this one)' if v.id == submission.id }}</td>
+                <td class="cell-date">{{ v.submitted_at[:10] }}</td><td>{{ status_badge(v.status) }}</td>
+                <td class="cell-date">{{ v.reviewed_at[:10] if v.reviewed_at else '—' }}</td>
+                <td class="cell-actions">{% if v.id != submission.id %}<a class="btn btn-small btn-outline" href="{{ url_for('lecturer.submission_review', submission_id=v.id) }}">Open</a>{% endif %}</td></tr>
+        {% endfor %}</tbody></table></div>
+</section>
+{% endblock %}

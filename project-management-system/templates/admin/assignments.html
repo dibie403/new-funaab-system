@@ -1,0 +1,94 @@
+{% extends "layouts/app.html" %}
+{% from "macros.html" import status_badge, none_badge %}
+
+{% block title %}Supervisor assignments | {{ app_name }}{% endblock %}
+{% block page_title %}Supervisor Assignments{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <span class="eyebrow">Administration</span>
+        <h1>Supervisor assignments</h1>
+        <p class="muted">Only active lecturers can be assigned. A project has one supervisor at a time.</p>
+    </div>
+</div>
+
+<section class="panel" id="assign-form">
+    <div class="panel-header"><div><h2>Assign a supervisor</h2>
+        <p class="muted">Pick a student and an active lecturer. If the student has no project yet, one is created automatically using the title of their topic proposal.</p></div></div>
+    {% if not lecturers %}
+    <div class="alert alert-info"><span>There are no active lecturers. <a href="{{ url_for('admin.user_create', role='lecturer') }}">Add a lecturer</a> first.</span></div>
+    {% endif %}
+    <form method="post" action="{{ url_for('admin.assignment_create') }}" class="form" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div class="form-row">
+            <div class="form-group"><label for="student_id">Student</label>
+                <select id="student_id" name="student_id" required><option value="">Select student</option>
+                    {% for s in students %}<option value="{{ s.id }}" {{ 'selected' if prefill_student == s.id }}>{{ s.full_name }} ({{ s.matric_no }}){{ ' - no project yet' if not s.project_id }}</option>{% endfor %}</select></div>
+            <div class="form-group"><label for="lecturer_id_form">Lecturer</label>
+                <select id="lecturer_id_form" name="lecturer_id" required><option value="">Select lecturer</option>
+                    {% for l in lecturers %}<option value="{{ l.id }}">{{ l.full_name }} ({{ l.staff_no }})</option>{% endfor %}</select></div>
+        </div>
+        <div class="form-group"><label for="project_title">Project title <span class="optional">(optional - leave blank to use the student's proposal)</span></label>
+            <input type="text" id="project_title" name="project_title" maxlength="200"></div>
+        <div class="form-actions"><button type="submit" class="btn btn-primary">Assign supervisor</button></div>
+    </form>
+</section>
+
+<section class="panel">
+    <div class="panel-header"><div><h2>Lecturer workload</h2><p class="muted">Each lecturer's assigned students.</p></div></div>
+    {% if workloads %}
+    <div class="table-wrap"><table class="data-table">
+        <thead><tr><th>Lecturer</th><th>Status</th><th>Assigned students</th><th>Active</th><th>Completed</th><th>Overdue milestones</th><th></th></tr></thead>
+        <tbody>{% for w in workloads %}
+            <tr><td><strong>{{ w.full_name }}</strong><small class="cell-note">{{ w.staff_no }}</small></td>
+                <td>{% if w.is_active %}<span class="badge badge-active">Active</span>{% else %}<span class="badge badge-inactive">Inactive</span>{% endif %}</td>
+                <td><strong>{{ w.student_count }}</strong></td><td>{{ w.active_count }}</td><td>{{ w.completed_count }}</td>
+                <td>{{ w.overdue_count }}</td>
+                <td class="cell-actions">
+                    <a class="btn btn-small btn-outline" href="{{ url_for('admin.assignments', lecturer_id=w.id) }}#assignments">Students</a>
+                    <a class="btn btn-small btn-outline" href="{{ url_for('admin.user_detail', user_id=w.id) }}">Details</a></td></tr>
+        {% endfor %}</tbody></table></div>
+    {% else %}<p class="empty-inline">No lecturers have been created yet.</p>{% endif %}
+</section>
+
+<section class="panel" id="assignments">
+    <div class="panel-header"><div><h2>Current assignments</h2></div></div>
+    <form method="get" action="{{ url_for('admin.assignments') }}#assignments" class="filter-bar">
+        <div class="filter-field"><label for="search">Search</label>
+            <input type="search" id="search" name="search" value="{{ search }}" placeholder="Student, matric no. or title"></div>
+        <div class="filter-field"><label for="session_id">Session</label>
+            <select id="session_id" name="session_id"><option value="">All sessions</option>
+                {% for s in sessions %}<option value="{{ s.id }}" {{ 'selected' if session_id == s.id|string }}>{{ s.name }}</option>{% endfor %}</select></div>
+        <div class="filter-field"><label for="lecturer_id">Lecturer</label>
+            <select id="lecturer_id" name="lecturer_id"><option value="">All lecturers</option>
+                {% for w in workloads %}<option value="{{ w.id }}" {{ 'selected' if lecturer == w.id|string }}>{{ w.full_name }}</option>{% endfor %}</select></div>
+        <div class="filter-field"><label for="state">Show</label>
+            <select id="state" name="state">
+                <option value="">All projects</option>
+                <option value="assigned" {{ 'selected' if state == 'assigned' }}>Assigned</option>
+                <option value="unassigned" {{ 'selected' if state == 'unassigned' }}>Unassigned</option>
+                <option value="inactive" {{ 'selected' if state == 'inactive' }}>Supervisor deactivated</option></select></div>
+        <div class="filter-actions"><button type="submit" class="btn btn-primary">Apply filters</button>
+            <a class="btn btn-outline" href="{{ url_for('admin.assignments') }}">Reset</a></div>
+    </form>
+
+    {% if projects %}
+    <p class="result-count">{{ projects|length }} project{{ '' if projects|length == 1 else 's' }}</p>
+    <div class="table-wrap"><table class="data-table">
+        <thead><tr><th>Student</th><th>Project</th><th>Session</th><th>Supervisor</th><th>Status</th><th class="align-right">Actions</th></tr></thead>
+        <tbody>{% for p in projects %}
+            <tr><td><strong>{{ p.student_name }}</strong><small class="cell-note">{{ p.matric_no }}</small></td>
+                <td>{{ p.title }}</td><td>{{ p.session_name or '—' }}</td>
+                <td>{% if p.lecturer_name %}{{ p.lecturer_name }}{% if not p.lecturer_active %} <span class="badge badge-inactive">Inactive</span>{% endif %}{% else %}{{ none_badge('Unassigned') }}{% endif %}</td>
+                <td>{{ status_badge(p.status) }}</td>
+                <td class="cell-actions">
+                    {% if p.lecturer_id %}<a class="btn btn-small btn-outline" href="{{ url_for('admin.assignment_change', project_id=p.id) }}">Change</a>
+                    {% else %}<a class="btn btn-small btn-primary" href="{{ url_for('admin.assignments', student_id=p.student_id) }}#assign-form">Assign</a>{% endif %}
+                    <a class="btn btn-small btn-outline" href="{{ url_for('admin.project_detail', project_id=p.id) }}">View</a></td></tr>
+        {% endfor %}</tbody></table></div>
+    {% else %}
+    <div class="empty-state"><h3>No projects found</h3><p>Assign a supervisor above to create the first project, or clear the filters.</p></div>
+    {% endif %}
+</section>
+{% endblock %}

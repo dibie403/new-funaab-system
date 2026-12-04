@@ -1,0 +1,38 @@
+{% extends "layouts/app.html" %}
+{% from "macros.html" import status_badge %}
+
+{% block title %}Feedback | {{ app_name }}{% endblock %}
+{% block page_title %}Feedback{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <span class="eyebrow">My final-year project</span>
+        <h1>Supervisor feedback</h1>
+        <p class="muted">Comments and decisions on your documents, with the version each one is about.</p>
+    </div>
+</div>
+
+<section class="panel">
+    <nav class="tab-bar" aria-label="Feedback types">
+        {% for key, label in (('', 'All'), ('revision_requested', 'Revision requests'), ('approved', 'Approved'), ('rejected', 'Rejected'), ('comment', 'Comments only')) %}
+        <a class="tab{{ ' active' if decision == key }}" href="{{ url_for('student.feedback', decision=key) }}">{{ label }}</a>
+        {% endfor %}
+    </nav>
+    {% if feedback %}
+    <ul class="item-list">{% for f in feedback %}
+        <li>
+            <strong>{{ f.document_type or 'Project' }}{% if f.document_version %} &middot; version {{ f.document_version }}{% endif %}</strong>
+            {% if f.decision %}{{ status_badge(f.decision) }}{% else %}<span class="badge badge-none">Comment</span>{% endif %}
+            <p class="prewrap">{{ f.message or 'No comment was added.' }}</p>
+            <small>{{ f.lecturer_name }} &middot; {{ f.created_at[:16] }}
+                {% if f.document_status %}&middot; that version is now {{ f.document_status|replace('_', ' ')|title }}{% endif %}
+                {% if f.decision == 'revision_requested' %}&middot; <a href="{{ url_for('student.submit_documents', type=f.document_type) }}">Upload a new version</a>{% endif %}</small>
+        </li>
+    {% endfor %}</ul>
+    {% else %}
+    <div class="empty-state"><h3>No feedback yet</h3>
+        <p>Your supervisor's comments and decisions will appear here after they review a document.</p></div>
+    {% endif %}
+</section>
+{% endblock %}

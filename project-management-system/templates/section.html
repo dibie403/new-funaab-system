@@ -1,0 +1,39 @@
+{% extends "layouts/app.html" %}
+
+{% block title %}{{ title }} | {{ app_name }}{% endblock %}
+{% block page_title %}{{ title }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <span class="eyebrow">{{ eyebrow }}</span>
+        <h1>{{ title }}</h1>
+        <p class="muted">{{ description }}</p>
+    </div>
+</div>
+
+{% if stats %}
+<section class="stat-grid stat-grid-3">
+    {% for label, value, note in stats %}
+    <article class="stat-card">
+        <span class="stat-label">{{ label }}</span>
+        {% if value is number %}
+        <strong class="stat-value">{{ value }}</strong>
+        {% else %}
+        <strong class="stat-text">{{ value }}</strong>
+        {% endif %}
+        <span class="stat-note">{{ note }}</span>
+    </article>
+    {% endfor %}
+</section>
+{% endif %}
+
+<div class="empty-state large">
+    <span class="empty-mark">&hellip;</span>
+    <h2>Coming in a later stage</h2>
+    <p>{{ coming or 'This section is not available yet.' }}</p>
+    <div class="empty-actions">
+        <a class="btn btn-outline" href="{{ url_for(g.user.role ~ '.dashboard') }}">Back to dashboard</a>
+    </div>
+</div>
+{% endblock %}

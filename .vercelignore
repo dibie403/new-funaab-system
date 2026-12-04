@@ -1,0 +1,21 @@
+# Secrets and environment files (set these in the Vercel dashboard instead)
+project-management-system/.env
+project-management-system/.env.*
+!project-management-system/.env.example
+
+# Development-only files
+**/__pycache__/
+**/*.py[cod]
+**/.venv/
+**/venv/
+project-management-system/tests/
+project-management-system/scripts/
+**/.vscode/
+**/.idea/
+project-management-system/prompt.txt.txt
+
+# Local-only data; Supabase holds production data and files
+project-management-system/instance/*.db
+project-management-system/instance/secret_key
+project-management-system/uploads/*
+!project-management-system/uploads/.gitkeep

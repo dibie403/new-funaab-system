@@ -1,0 +1,86 @@
+{% extends "layouts/app.html" %}
+{% from "macros.html" import status_badge, post_button %}
+
+{% block title %}Academic sessions | {{ app_name }}{% endblock %}
+{% block page_title %}Academic Sessions{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <span class="eyebrow">Academic setup</span>
+        <h1>Academic sessions</h1>
+        <p class="muted">Only one session can be current at a time. Closing a session archives it as a previous session.</p>
+    </div>
+    <div class="page-header-actions">
+        <a class="btn btn-primary" href="{{ url_for('admin.session_create') }}">Create session</a>
+    </div>
+</div>
+
+{% if current_session %}
+<div class="session-banner">
+    <div>
+        <span class="eyebrow">Current session</span>
+        <strong>{{ current_session.name }}</strong>
+        <span class="muted">{{ current_session.start_date }} to {{ current_session.end_date }}</span>
+    </div>
+    <span class="badge badge-current">Active</span>
+</div>
+{% else %}
+<div class="alert alert-info"><span>No session is current. Activate one so new projects and topics use the right academic year.</span></div>
+{% endif %}
+
+<section class="panel">
+    <nav class="tab-bar" aria-label="Session views">
+        <a class="tab{{ ' active' if view == 'all' }}" href="{{ url_for('admin.sessions') }}">All sessions</a>
+        <a class="tab{{ ' active' if view == 'current' }}" href="{{ url_for('admin.sessions', view='current') }}">Current</a>
+        <a class="tab{{ ' active' if view == 'previous' }}" href="{{ url_for('admin.sessions', view='previous') }}">Previous sessions</a>
+    </nav>
+
+    {% if sessions %}
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Session</th><th>Start date</th><th>End date</th><th>Status</th>
+                    <th>Projects</th><th>Topics</th><th class="align-right">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for session in sessions %}
+                <tr>
+                    <td><strong>{{ session.name }}</strong></td>
+                    <td class="cell-date">{{ session.start_date }}</td>
+                    <td class="cell-date">{{ session.end_date }}</td>
+                    <td>{{ status_badge(session.label) }}</td>
+                    <td>{{ session.project_count }}</td>
+                    <td>{{ session.topic_count }}</td>
+                    <td class="cell-actions">
+                        <a class="btn btn-small btn-outline" href="{{ url_for('admin.session_edit', session_id=session.id) }}">Edit</a>
+                        {% if session.is_closed %}
+                            {{ post_button(url_for('admin.session_reopen', session_id=session.id), 'Reopen', 'btn-outline', csrf_token, confirm='Reopen ' ~ session.name ~ '?') }}
+                        {% else %}
+                            {% if not session.is_current %}
+                                {{ post_button(url_for('admin.session_set_current', session_id=session.id), 'Activate', 'btn-success-soft', csrf_token, confirm='Make ' ~ session.name ~ ' the current academic session? The present current session will be deactivated.') }}
+                            {% endif %}
+                            {{ post_button(url_for('admin.session_close', session_id=session.id), 'Close', 'btn-danger-soft', csrf_token, confirm='Close ' ~ session.name ~ '? It can no longer be current or receive new topics until reopened.') }}
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        {% if view == 'all' %}
+        <h3>No academic sessions yet</h3>
+        <p>Create a session such as 2025/2026, then activate it.</p>
+        <a class="btn btn-primary" href="{{ url_for('admin.session_create') }}">Create the first session</a>
+        {% else %}
+        <h3>No sessions in this view</h3>
+        <a class="btn btn-outline" href="{{ url_for('admin.sessions') }}">Show all sessions</a>
+        {% endif %}
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

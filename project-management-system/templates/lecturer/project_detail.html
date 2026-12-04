@@ -1,0 +1,96 @@
+{% extends "layouts/app.html" %}
+{% from "macros.html" import status_badge, state_badge, none_badge, progress_bar %}
+
+{% block title %}{{ project.title }} | {{ app_name }}{% endblock %}
+{% block page_title %}Project details{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <span class="eyebrow">{{ project.student_name }} &middot; {{ project.matric_no }}</span>
+        <h1>{{ project.title }}</h1>
+        <p>{{ status_badge(project.status) }} <span class="muted">{{ project.session_name or 'No session' }}</span></p>
+    </div>
+    <div class="page-header-actions"><a class="btn btn-outline" href="{{ url_for('lecturer.projects') }}">Back to projects</a></div>
+</div>
+
+<div class="dashboard-grid">
+    <section class="panel">
+        <div class="panel-header"><div><h2>Overview</h2></div></div>
+        <dl class="detail-list">
+            <div><dt>Student</dt><dd>{{ project.student_name }} <span class="muted">({{ project.student_email }})</span></dd></div>
+            <div><dt>Topic</dt><dd>{{ topic.title if topic else '—' }}</dd></div>
+            <div><dt>Topic approval</dt><dd>{% if topic_state %}{{ state_badge(topic_state) }}{% else %}{{ none_badge('No topic yet') }}{% endif %}</dd></div>
+            <div><dt>Project status</dt><dd>{{ status_badge(project.status) }}</dd></div>
+        </dl>
+        {% if project.description %}<h3>Description</h3><p class="prewrap">{{ project.description }}</p>{% endif %}
+        {% if project.pending_topic_id %}
+        <div class="alert alert-info"><span>A topic proposal is waiting for your decision. <a href="{{ url_for('lecturer.topic_review', topic_id=project.pending_topic_id) }}">Review it now</a>.</span></div>
+        {% endif %}
+    </section>
+    <aside class="side-stack"><section class="panel">
+        <div class="panel-header"><div><h2>Progress</h2></div></div>
+        {% if progress.total %}
+        {{ progress_bar(progress.percent) }}
+        <p class="muted">{{ progress.completed }} of {{ progress.total }} milestones completed{% if progress.overdue %}; {{ progress.overdue }} overdue{% endif %}.</p>
+        {% else %}<p class="empty-inline">No milestones have been set for this project.</p>{% endif %}
+    </section></aside>
+</div>
+
+<section class="panel">
+    <div class="panel-header"><div><h2>Topic proposals</h2></div></div>
+    {% if proposals %}
+    <div class="table-wrap"><table class="data-table">
+        <thead><tr><th>Topic</th><th>Submitted</th><th>Status</th><th></th></tr></thead>
+        <tbody>{% for t in proposals %}
+            <tr><td><strong>{{ t.title }}</strong></td><td class="cell-date">{{ t.submitted_on[:10] }}</td><td>{{ state_badge(t.state) }}</td>
+                <td class="cell-actions"><a class="btn btn-small btn-outline" href="{{ url_for('lecturer.topic_review', topic_id=t.id) }}">Open</a></td></tr>
+        {% endfor %}</tbody></table></div>
+    {% else %}<p class="empty-inline">This student has not proposed a topic.</p>{% endif %}
+</section>
+
+<section class="panel">
+    <div class="panel-header"><div><h2>Milestones</h2></div></div>
+    {% if milestones %}
+    <div class="table-wrap"><table class="data-table">
+        <thead><tr><th>Milestone</th><th>Due date</th><th>Status</th></tr></thead>
+        <tbody>{% for m in milestones %}
+            <tr><td><strong>{{ m.title }}</strong>{% if m.description %}<small class="cell-note">{{ m.description }}</small>{% endif %}</td>
+                <td class="cell-date">{{ m.due_date }}</td>
+                <td>{% if m.is_overdue %}<span class="badge badge-overdue">Overdue {{ m.days_late }}d</span>{% else %}{{ status_badge(m.status) }}{% endif %}</td></tr>
+        {% endfor %}</tbody></table></div>
+    {% else %}<p class="empty-inline">No milestones have been set.</p>{% endif %}
+</section>
+
+<section class="panel">
+    <div class="panel-header"><div><h2>Submissions</h2></div></div>
+    {% if submissions %}
+    <div class="table-wrap"><table class="data-table">
+        <thead><tr><th>Document</th><th>Version</th><th>Submitted</th><th>Status</th><th class="align-right"></th></tr></thead>
+        <tbody>{% for s in submissions %}
+            <tr><td><strong>{{ s.document_type }}</strong><small class="cell-note">{{ s.original_name }}</small></td><td>v{{ s.version }}</td>
+                <td class="cell-date">{{ s.submitted_at[:10] }}</td><td>{{ status_badge(s.status) }}</td>
+                <td class="cell-actions"><a class="btn btn-small {{ 'btn-primary' if s.status in ('submitted', 'under_review') else 'btn-outline' }}" href="{{ url_for('lecturer.submission_review', submission_id=s.id) }}">{{ 'Review' if s.status in ('submitted', 'under_review') else 'View' }}</a>
+                    <a class="btn btn-small btn-outline" href="{{ url_for('lecturer.submission_download', submission_id=s.id) }}">Download</a></td></tr>
+        {% endfor %}</tbody></table></div>
+    {% else %}<p class="empty-inline">The student has not submitted any documents.</p>{% endif %}
+</section>
+
+<section class="panel" id="feedback">
+    <div class="panel-header"><div><h2>Feedback</h2></div></div>
+    <form method="post" action="{{ url_for('lecturer.project_feedback', project_id=project.id) }}" class="form decision-form" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <div class="form-group"><label for="message">General feedback on this project</label>
+            <textarea id="message" name="message" rows="3" maxlength="3000" required></textarea>
+            <small class="field-help">The student is notified. To comment on a specific document, open it from the list above.</small></div>
+        <div class="form-actions"><button type="submit" class="btn btn-primary">Send feedback</button></div>
+    </form>
+    {% if feedback %}
+    <ul class="item-list">{% for f in feedback %}
+        <li><strong>{{ f.lecturer_name }}</strong>{% if f.document_type %} <small>on {{ f.document_type }} v{{ f.document_version }}</small>{% endif %}
+            {% if f.decision %}{{ status_badge(f.decision) }}{% endif %}
+            <p class="prewrap">{{ f.message or 'No comment was added.' }}</p><small>{{ f.created_at[:16] }}</small></li>
+    {% endfor %}</ul>
+    {% else %}<p class="empty-inline">No feedback has been given yet.</p>{% endif %}
+</section>
+{% endblock %}

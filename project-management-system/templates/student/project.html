@@ -1,0 +1,98 @@
+{% extends "layouts/app.html" %}
+{% from "macros.html" import status_badge, state_badge, none_badge %}
+
+{% block title %}My project | {{ app_name }}{% endblock %}
+{% block page_title %}My Project{% endblock %}
+
+{% block content %}
+{% if not project %}
+<div class="page-header"><div><span class="eyebrow">My final-year project</span><h1>My project</h1></div></div>
+<section class="panel">
+    <div class="empty-state">
+        <h3>You do not have a project yet</h3>
+        <p>Your project is created when you choose a published topic or when the administrator assigns you a supervisor.</p>
+        <div class="empty-actions">
+            <a class="btn btn-primary" href="{{ url_for('student.topics') }}">Browse available topics</a>
+            <a class="btn btn-outline" href="{{ url_for('student.propose_topic') }}">Propose a topic</a></div>
+        {% if topic_state %}<p class="muted">Your latest proposal, "{{ topic.title }}", is {{ topic_state[1] }}.</p>{% endif %}
+    </div>
+</section>
+{% else %}
+<div class="page-header">
+    <div>
+        <span class="eyebrow">My final-year project</span>
+        <h1>{{ project.title }}</h1>
+        <p>{{ status_badge(project.status) }} <span class="muted">Project status is set by the project office.</span></p>
+    </div>
+</div>
+
+<div class="dashboard-grid">
+    <section class="panel">
+        <div class="panel-header"><div><h2>Project details</h2></div></div>
+        <dl class="detail-list">
+            <div><dt>Title</dt><dd>{{ project.title }}</dd></div>
+            <div><dt>Academic session</dt><dd>{{ project.session_name or '—' }}</dd></div>
+            <div><dt>Assigned lecturer</dt><dd>{% if project.lecturer_name %}{{ project.lecturer_name }}{% if project.lecturer_department %} <span class="muted">({{ project.lecturer_department }})</span>{% endif %}{% else %}{{ none_badge('Not assigned yet') }}{% endif %}</dd></div>
+            <div><dt>Topic approval</dt><dd>{% if topic_state %}{{ state_badge(topic_state) }}{% if topic %}<small class="cell-note">{{ topic.title }}</small>{% endif %}{% else %}{{ none_badge('No topic yet') }}{% endif %}</dd></div>
+            <div><dt>Project status</dt><dd>{{ status_badge(project.status) }}</dd></div>
+        </dl>
+        <h3>Description</h3>
+        {% if project.description %}<p class="prewrap">{{ project.description }}</p>
+        {% else %}<p class="empty-inline">No description yet. It is filled in when a topic is chosen or approved.</p>{% endif %}
+    </section>
+
+    <aside class="side-stack">
+        <section class="panel">
+            <div class="panel-header"><div><h2>Progress</h2></div></div>
+            {% if progress.total %}
+            <div class="progress-block"><div class="progress-label"><span>{{ progress.percent }}% of milestones completed</span></div>
+                <div class="progress"><span class="progress-bar" style="width: {{ progress.percent }}%"></span></div></div>
+            <ul class="item-list">
+                <li><strong>{{ progress.completed }} of {{ progress.total }}</strong><small>milestones completed</small></li>
+                <li><strong>{{ progress.pending }}</strong><small>still pending{% if progress.overdue %}, {{ progress.overdue }} overdue{% endif %}</small></li>
+                <li><strong>{{ submissions|length }}</strong><small>document{{ '' if submissions|length == 1 else 's' }} submitted, {{ submissions|selectattr('status', 'equalto', 'approved')|list|length }} approved</small></li>
+            </ul>
+            <p class="muted">Progress is counted from your milestones only.</p>
+            {% else %}
+            <p class="empty-inline">No milestones have been set yet, so there is no progress to show.</p>
+            {% endif %}
+        </section>
+    </aside>
+</div>
+
+<section class="panel">
+    <div class="panel-header"><div><h2>Milestones and deadlines</h2></div></div>
+    {% if milestones %}
+    <div class="table-wrap"><table class="data-table">
+        <thead><tr><th>Milestone</th><th>Description</th><th>Due date</th><th>Status</th></tr></thead>
+        <tbody>{% for m in milestones %}
+            <tr id="milestone-{{ m.id }}"><td><strong>{{ m.title }}</strong></td><td>{{ m.description or '—' }}</td>
+                <td class="cell-date">{{ m.due_date }}</td>
+                <td>{% if m.overdue %}<span class="badge badge-overdue">Overdue</span>{% else %}{{ status_badge(m.status) }}{% endif %}</td></tr>
+        {% endfor %}</tbody></table></div>
+    {% else %}<p class="empty-inline">No milestones or deadlines have been set for your project.</p>{% endif %}
+</section>
+
+<section class="panel">
+    <div class="panel-header"><div><h2>Submission history</h2></div></div>
+    {% if submissions %}
+    <div class="table-wrap"><table class="data-table">
+        <thead><tr><th>Document</th><th>Version</th><th>File</th><th>Status</th><th>Submitted</th></tr></thead>
+        <tbody>{% for s in submissions %}
+            <tr><td><strong>{{ s.document_type }}</strong></td><td>v{{ s.version }}</td><td>{{ s.original_name }}</td>
+                <td>{{ status_badge(s.status) }}</td><td class="cell-date">{{ s.submitted_at[:10] }}</td></tr>
+        {% endfor %}</tbody></table></div>
+    {% else %}<p class="empty-inline">You have not submitted any documents yet.</p>{% endif %}
+</section>
+
+<section class="panel" id="feedback">
+    <div class="panel-header"><div><h2>Lecturer feedback</h2></div></div>
+    {% if feedback %}
+    <ul class="item-list">{% for f in feedback %}
+        <li><strong>{{ f.lecturer_name }}</strong>{% if f.document_type %} <small>on {{ f.document_type }} v{{ f.document_version }}</small>{% endif %}
+            <p class="prewrap">{{ f.message }}</p><small>{{ f.created_at[:10] }}</small></li>
+    {% endfor %}</ul>
+    {% else %}<p class="empty-inline">Your supervisor has not left any feedback yet.</p>{% endif %}
+</section>
+{% endif %}
+{% endblock %}

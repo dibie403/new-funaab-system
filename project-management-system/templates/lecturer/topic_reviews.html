@@ -1,0 +1,50 @@
+{% extends "layouts/app.html" %}
+{% from "macros.html" import state_badge %}
+
+{% block title %}Topic reviews | {{ app_name }}{% endblock %}
+{% block page_title %}Topic Reviews{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <span class="eyebrow">Supervision</span>
+        <h1>Topic reviews</h1>
+        <p class="muted">Topics proposed by your students. Approve, reject, or ask for changes.</p>
+    </div>
+</div>
+
+<section class="panel">
+    <nav class="tab-bar" aria-label="Proposal status">
+        {% for key, label in tabs %}
+        <a class="tab{{ ' active' if tab == key }}" href="{{ url_for('lecturer.topic_reviews', tab=key, search=search) }}">{{ label }} ({{ counts[key] }})</a>
+        {% endfor %}
+        <a class="tab{{ ' active' if tab == 'all' }}" href="{{ url_for('lecturer.topic_reviews', tab='all', search=search) }}">All</a>
+    </nav>
+    <form method="get" action="{{ url_for('lecturer.topic_reviews') }}" class="filter-bar">
+        <input type="hidden" name="tab" value="{{ tab }}">
+        <div class="filter-field"><label for="search">Search</label>
+            <input type="search" id="search" name="search" value="{{ search }}" placeholder="Title, student or matric no."></div>
+        <div class="filter-actions"><button type="submit" class="btn btn-primary">Search</button>
+            <a class="btn btn-outline" href="{{ url_for('lecturer.topic_reviews', tab=tab) }}">Reset</a></div>
+    </form>
+
+    {% if topics %}
+    <p class="result-count">{{ topics|length }} proposal{{ '' if topics|length == 1 else 's' }}</p>
+    <div class="table-wrap"><table class="data-table">
+        <thead><tr><th>Proposed topic</th><th>Student</th><th>Submitted</th><th>Status</th><th class="align-right"></th></tr></thead>
+        <tbody>{% for t in topics %}
+            <tr><td><a href="{{ url_for('lecturer.topic_review', topic_id=t.id) }}"><strong>{{ t.title }}</strong></a>
+                    <small class="cell-note">{{ t.description[:120] }}{{ '…' if t.description|length > 120 }}</small></td>
+                <td>{{ t.student_name }}<small class="cell-note">{{ t.matric_no }}</small></td>
+                <td class="cell-date">{{ t.submitted_on[:10] }}</td>
+                <td>{{ state_badge(t.state) }}</td>
+                <td class="cell-actions"><a class="btn btn-small {{ 'btn-primary' if t.tab == 'pending' else 'btn-outline' }}" href="{{ url_for('lecturer.topic_review', topic_id=t.id) }}">{{ 'Review' if t.tab == 'pending' else 'View' }}</a></td></tr>
+        {% endfor %}</tbody></table></div>
+    {% else %}
+    <div class="empty-state">
+        <h3>{{ 'No proposals are waiting for review' if tab == 'pending' and not search else 'No proposals found' }}</h3>
+        <p>{{ 'When one of your students proposes a topic, it will appear here.' if tab == 'pending' and not search else 'Try another tab or search.' }}</p>
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

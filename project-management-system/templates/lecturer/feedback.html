@@ -1,0 +1,44 @@
+{% extends "layouts/app.html" %}
+{% from "macros.html" import status_badge %}
+
+{% block title %}Feedback | {{ app_name }}{% endblock %}
+{% block page_title %}Feedback{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div><span class="eyebrow">Supervision</span><h1>Feedback I have given</h1>
+        <p class="muted">Every comment and decision you have sent to your students.</p></div>
+</div>
+<section class="panel">
+    <nav class="tab-bar" aria-label="Feedback types">
+        {% for key, label in (('', 'All'), ('approved', 'Approved'), ('revision_requested', 'Revision requests'), ('rejected', 'Rejected'), ('comment', 'Comments only')) %}
+        <a class="tab{{ ' active' if decision == key }}" href="{{ url_for('lecturer.feedback', decision=key, search=search) }}">{{ label }}</a>
+        {% endfor %}
+    </nav>
+    <form method="get" action="{{ url_for('lecturer.feedback') }}" class="filter-bar">
+        <input type="hidden" name="decision" value="{{ decision }}">
+        <div class="filter-field"><label for="search">Search</label>
+            <input type="search" id="search" name="search" value="{{ search }}" placeholder="Student, matric no. or comment"></div>
+        <div class="filter-actions"><button type="submit" class="btn btn-primary">Search</button>
+            <a class="btn btn-outline" href="{{ url_for('lecturer.feedback') }}">Reset</a></div>
+    </form>
+    {% if feedback %}
+    <p class="result-count">{{ feedback|length }} item{{ '' if feedback|length == 1 else 's' }}</p>
+    <div class="table-wrap"><table class="data-table">
+        <thead><tr><th>Date</th><th>Student</th><th>About</th><th>Decision</th><th>Comment</th><th></th></tr></thead>
+        <tbody>{% for f in feedback %}
+            <tr><td class="cell-date">{{ f.created_at[:10] }}</td>
+                <td><strong>{{ f.student_name }}</strong><small class="cell-note">{{ f.matric_no }}</small></td>
+                <td>{% if f.document_type %}{{ f.document_type }} <small class="cell-note">version {{ f.document_version }}</small>{% else %}Project{% endif %}</td>
+                <td>{% if f.decision %}{{ status_badge(f.decision) }}{% else %}<span class="badge badge-none">Comment</span>{% endif %}</td>
+                <td class="prewrap">{{ f.message or 'No comment was added.' }}</td>
+                <td class="cell-actions">{% if f.submission_id and f.can_open %}<a class="btn btn-small btn-outline" href="{{ url_for('lecturer.submission_review', submission_id=f.submission_id) }}">Open</a>{% endif %}</td></tr>
+        {% endfor %}</tbody></table></div>
+    {% elif total %}
+    <div class="empty-state"><h3>No feedback matches</h3><a class="btn btn-outline" href="{{ url_for('lecturer.feedback') }}">Clear filters</a></div>
+    {% else %}
+    <div class="empty-state"><h3>You have not given any feedback yet</h3>
+        <p>Comments and decisions you send on documents or projects will be listed here.</p></div>
+    {% endif %}
+</section>
+{% endblock %}

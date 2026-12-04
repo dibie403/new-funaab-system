@@ -1,0 +1,58 @@
+{% extends "layouts/app.html" %}
+
+{% block title %}{{ 'Create session' if mode == 'create' else 'Edit session' }} | {{ app_name }}{% endblock %}
+{% block page_title %}{{ 'Create session' if mode == 'create' else 'Edit session' }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <span class="eyebrow">Academic setup</span>
+        <h1>{{ 'Create academic session' if mode == 'create' else 'Edit academic session' }}</h1>
+        <p class="muted">Use a clear name such as 2025/2026.</p>
+    </div>
+    <div class="page-header-actions">
+        <a class="btn btn-outline" href="{{ url_for('admin.sessions') }}">Back to sessions</a>
+    </div>
+</div>
+
+<div class="form-card narrow">
+    <form method="post" class="form" novalidate>
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+
+        <div class="form-group">
+            <label for="name">Session name</label>
+            <input type="text" id="name" name="name" value="{{ form.get('name', '') }}"
+                   required placeholder="e.g. 2025/2026">
+        </div>
+
+        <div class="form-row">
+            <div class="form-group">
+                <label for="start_date">Start date</label>
+                <input type="date" id="start_date" name="start_date"
+                       value="{{ form.get('start_date', '') }}" required>
+            </div>
+
+            <div class="form-group">
+                <label for="end_date">End date</label>
+                <input type="date" id="end_date" name="end_date"
+                       value="{{ form.get('end_date', '') }}" required>
+            </div>
+        </div>
+
+        <div class="form-group checkbox-group">
+            <label class="checkbox-label">
+                <input type="checkbox" name="is_current" {{ 'checked' if form.get('is_current') }}>
+                <span>Set this as the current academic session</span>
+            </label>
+            <small class="field-help">Selecting this will unset the previous current session.</small>
+        </div>
+
+        <div class="form-actions">
+            <button type="submit" class="btn btn-primary">
+                {{ 'Create session' if mode == 'create' else 'Save changes' }}
+            </button>
+            <a href="{{ url_for('admin.sessions') }}" class="btn btn-outline">Cancel</a>
+        </div>
+    </form>
+</div>
+{% endblock %}

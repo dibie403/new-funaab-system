@@ -1,0 +1,156 @@
+{% extends "layouts/app.html" %}
+{% from "macros.html" import account_badge, status_badge, none_badge, post_button %}
+
+{% set heading = 'Students' if role == 'student' else ('Lecturers' if role == 'lecturer' else 'User accounts') %}
+{% block title %}{{ heading }} | {{ app_name }}{% endblock %}
+{% block page_title %}{{ heading }}{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <span class="eyebrow">Account management</span>
+        <h1>{{ heading }}</h1>
+        <p class="muted">Only administrators can create accounts. There is no public registration.</p>
+    </div>
+    <div class="page-header-actions">
+        <a class="btn btn-primary" href="{{ url_for('admin.user_create', role='student') }}">Add student</a>
+        <a class="btn btn-outline" href="{{ url_for('admin.user_create', role='lecturer') }}">Add lecturer</a>
+    </div>
+</div>
+
+<div class="mini-stats">
+    <span><strong>{{ total_admins }}</strong> administrator{{ '' if total_admins == 1 else 's' }}</span>
+    <span><strong>{{ total_students }}</strong> student{{ '' if total_students == 1 else 's' }}</span>
+    <span><strong>{{ total_lecturers }}</strong> lecturer{{ '' if total_lecturers == 1 else 's' }}</span>
+</div>
+
+<p class="muted">Administrator accounts are created from the secure command line and are read-only here.</p>
+
+<section class="panel">
+    <form method="get" action="{{ url_for('admin.users') }}" class="filter-bar">
+        <div class="filter-field">
+            <label for="search">Search</label>
+            <input type="search" id="search" name="search" value="{{ search }}"
+                   placeholder="Name, email, matric/staff number or department">
+        </div>
+        <div class="filter-field">
+            <label for="role">Role</label>
+            <select id="role" name="role">
+                <option value="" {{ 'selected' if not role }}>All roles</option>
+                <option value="student" {{ 'selected' if role == 'student' }}>Students</option>
+                <option value="lecturer" {{ 'selected' if role == 'lecturer' }}>Lecturers</option>
+                <option value="admin" {{ 'selected' if role == 'admin' }}>Administrators</option>
+            </select>
+        </div>
+        <div class="filter-field">
+            <label for="status">Status</label>
+            <select id="status" name="status">
+                <option value="all" {{ 'selected' if status == 'all' }}>All statuses</option>
+                <option value="active" {{ 'selected' if status == 'active' }}>Active</option>
+                <option value="inactive" {{ 'selected' if status == 'inactive' }}>Inactive</option>
+            </select>
+        </div>
+        <div class="filter-actions">
+            <button type="submit" class="btn btn-primary">Apply filters</button>
+            <a class="btn btn-outline" href="{{ url_for('admin.users') }}">Reset</a>
+        </div>
+    </form>
+
+    {% if users %}
+    <p class="result-count">{{ users|length }} account{{ '' if users|length == 1 else 's' }} found</p>
+    <div class="table-wrap">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Role</th>
+                    <th>Identity no.</th>
+                    <th>Department</th>
+                    {% if role == 'student' %}
+                    <th>Level</th>
+                    <th>Project</th>
+                    <th>Supervisor</th>
+                    {% elif role == 'lecturer' %}
+                    <th>Assigned students</th>
+                    <th>Workload</th>
+                    {% else %}
+                    <th>Level</th>
+                    {% endif %}
+                    <th>Status</th>
+                    <th>Created</th>
+                    <th class="align-right">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for user in users %}
+                <tr>
+                    <td>
+                        <strong>{{ user.full_name }}</strong>
+                        <small class="cell-note">{{ user.email }}</small>
+                        {% if user.phone %}<small class="cell-note">{{ user.phone }}</small>{% endif %}
+                    </td>
+                    <td><span class="badge badge-role">{{ user.role|capitalize }}</span></td>
+                    <td>{{ user.matric_no if user.role == 'student' else user.staff_no }}</td>
+                    <td>{{ user.department or '—' }}</td>
+                    {% if role == 'student' %}
+                    <td>{{ user.level or '—' }}</td>
+                    <td>
+                        {% if user.project_id %}
+                            <a href="{{ url_for('admin.project_detail', project_id=user.project_id) }}">{{ user.project_title }}</a>
+                            <small class="cell-note">{{ status_badge(user.project_status) }}</small>
+                        {% else %}{{ none_badge('No project') }}{% endif %}
+                    </td>
+                    <td>
+                        {% if user.supervisor_name %}{{ user.supervisor_name }}{% if not user.supervisor_active %} <span class="badge badge-inactive">Inactive</span>{% endif %}
+                        {% elif user.project_id %}{{ none_badge('Unassigned') }}{% else %}—{% endif %}
+                    </td>
+                    {% elif role == 'lecturer' %}
+                    <td><strong>{{ user.student_count }}</strong></td>
+                    <td>
+                        <small class="cell-note">{{ user.active_count }} active &middot; {{ user.completed_count }} completed</small>
+                        {% if user.overdue_count %}<small class="cell-note"><span class="badge badge-overdue">{{ user.overdue_count }} overdue</span></small>{% endif %}
+                    </td>
+                    {% else %}
+                    <td>{{ user.level or '—' }}</td>
+                    {% endif %}
+                    <td>{{ account_badge(user.is_active) }}</td>
+                    <td class="cell-date">{{ user.created_at[:10] }}</td>
+                    <td class="cell-actions">
+                        {% if user.role == 'admin' %}
+                            <span class="muted">Command line only</span>
+                        {% else %}
+                            <a class="btn btn-small btn-outline" href="{{ url_for('admin.user_detail', user_id=user.id) }}">View</a>
+                            <a class="btn btn-small btn-outline" href="{{ url_for('admin.user_edit', user_id=user.id) }}">Edit</a>
+                            <form method="post"
+                                  action="{{ url_for('admin.user_toggle', user_id=user.id, search=search) }}"
+                                  class="inline-form"
+                                  data-confirm="{{ 'Activate' if not user.is_active else 'Deactivate' }} {{ user.full_name }}'s account?">
+                                <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+                                <button type="submit" class="btn btn-small {{ 'btn-danger-soft' if user.is_active else 'btn-success-soft' }}">
+                                    {{ 'Deactivate' if user.is_active else 'Activate' }}
+                                </button>
+                            </form>
+                        {% endif %}
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+    {% else %}
+    <div class="empty-state">
+        <h3>No matching accounts</h3>
+        {% if search or role or status != 'all' %}
+            <p>Try changing the search or filters.</p>
+            <a class="btn btn-outline" href="{{ url_for('admin.users') }}">Clear filters</a>
+        {% else %}
+            <p>There are no student or lecturer accounts yet.</p>
+            <div class="empty-actions">
+                <a class="btn btn-primary" href="{{ url_for('admin.user_create', role='student') }}">Add student</a>
+                <a class="btn btn-outline" href="{{ url_for('admin.user_create', role='lecturer') }}">Add lecturer</a>
+            </div>
+        {% endif %}
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

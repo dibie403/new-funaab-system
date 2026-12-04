@@ -1,0 +1,74 @@
+{% extends "layouts/app.html" %}
+{% from "macros.html" import availability_badge %}
+
+{% block title %}Available topics | {{ app_name }}{% endblock %}
+{% block page_title %}Available Topics{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <span class="eyebrow">Project topics</span>
+        <h1>Available topics</h1>
+        <p class="muted">Topics published by the project office. Choose one, or <a href="{{ url_for('student.propose_topic') }}">propose your own</a>.</p>
+    </div>
+</div>
+
+<section class="stat-grid stat-grid-3">
+    <article class="stat-card"><span class="stat-label">Published topics</span><strong class="stat-value">{{ published_total }}</strong><span class="stat-note">Open to students</span></article>
+    <article class="stat-card"><span class="stat-label">Current session</span><strong class="stat-text">{{ current_session.name if current_session else 'None active' }}</strong><span class="stat-note">Topics can be chosen for this session</span></article>
+    <article class="stat-card"><span class="stat-label">Your topic</span><strong class="stat-text">{{ project.title if project and project.topic_id else 'Not chosen yet' }}</strong><span class="stat-note">{{ 'See My Project' if project and project.topic_id else 'Pick one below' }}</span></article>
+</section>
+
+{% if project and project.lecturer_id %}
+<section class="panel">
+    <div class="panel-header"><div><h2>From your supervisor</h2>
+        <p class="muted">Topics proposed by {{ project.lecturer_name }}. Only you and your supervisor can see these.</p></div></div>
+    {% if supervisor_topics %}
+    <div class="table-wrap"><table class="data-table">
+        <thead><tr><th>Topic</th><th>Session</th><th>Availability</th><th class="align-right"></th></tr></thead>
+        <tbody>{% for t in supervisor_topics %}
+            <tr><td><a href="{{ url_for('student.topic_detail', topic_id=t.id) }}"><strong>{{ t.title }}</strong></a>
+                    <small class="cell-note">{{ t.description[:140] }}{{ '…' if t.description|length > 140 }}</small></td>
+                <td>{{ t.session_name }}</td>
+                <td>{{ availability_badge(t.availability) }}</td>
+                <td class="cell-actions"><a class="btn btn-small btn-outline" href="{{ url_for('student.topic_detail', topic_id=t.id) }}">View</a></td></tr>
+        {% endfor %}</tbody></table></div>
+    {% else %}
+    <p class="empty-inline">{{ 'No supervisor topics match your search.' if search or availability else 'Your supervisor has not proposed any topics yet.' }}</p>
+    {% endif %}
+</section>
+{% endif %}
+
+<section class="panel">
+    <form method="get" action="{{ url_for('student.topics') }}" class="filter-bar">
+        <div class="filter-field"><label for="search">Search topics</label>
+            <input type="search" id="search" name="search" value="{{ search }}" placeholder="Title or description"></div>
+        <div class="filter-field"><label for="availability">Availability</label>
+            <select id="availability" name="availability">
+                <option value="">All topics</option>
+                <option value="available" {{ 'selected' if availability == 'available' }}>Available</option>
+                <option value="taken" {{ 'selected' if availability == 'taken' }}>Taken</option>
+                <option value="mine" {{ 'selected' if availability == 'mine' }}>Your topic</option>
+                <option value="closed" {{ 'selected' if availability == 'closed' }}>Not open</option></select></div>
+        <div class="filter-actions"><button type="submit" class="btn btn-primary">Search</button>
+            <a class="btn btn-outline" href="{{ url_for('student.topics') }}">Reset</a></div>
+    </form>
+
+    {% if topics %}
+    <p class="result-count">{{ topics|length }} topic{{ '' if topics|length == 1 else 's' }} found</p>
+    <div class="table-wrap"><table class="data-table">
+        <thead><tr><th>Topic</th><th>Session</th><th>Availability</th><th class="align-right"></th></tr></thead>
+        <tbody>{% for t in topics %}
+            <tr><td><a href="{{ url_for('student.topic_detail', topic_id=t.id) }}"><strong>{{ t.title }}</strong></a>
+                    <small class="cell-note">{{ t.description[:140] }}{{ '…' if t.description|length > 140 }}</small></td>
+                <td>{{ t.session_name }}</td>
+                <td>{{ availability_badge(t.availability) }}</td>
+                <td class="cell-actions"><a class="btn btn-small btn-outline" href="{{ url_for('student.topic_detail', topic_id=t.id) }}">View</a></td></tr>
+        {% endfor %}</tbody></table></div>
+    {% else %}
+    <div class="empty-state"><h3>No topics found</h3>
+        <p>{{ 'Try a different search or filter.' if search or availability else 'No topics have been published yet. You can propose your own topic.' }}</p>
+        <a class="btn btn-primary" href="{{ url_for('student.propose_topic') }}">Propose a topic</a></div>
+    {% endif %}
+</section>
+{% endblock %}

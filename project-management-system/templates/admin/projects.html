@@ -1,0 +1,72 @@
+{% extends "layouts/app.html" %}
+{% from "macros.html" import status_badge, none_badge, progress_bar %}
+
+{% block title %}Projects | {{ app_name }}{% endblock %}
+{% block page_title %}Projects{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <span class="eyebrow">Project monitoring</span>
+        <h1>Projects</h1>
+        <p class="muted">Track progress, topic approval and submissions for every final-year project.</p>
+    </div>
+</div>
+
+<section class="stat-grid stat-grid-3">
+    <article class="stat-card"><span class="stat-label">All projects</span><strong class="stat-value">{{ summary.total }}</strong><span class="stat-note">{{ summary.unassigned }} without a supervisor</span></article>
+    <article class="stat-card"><span class="stat-label">Active</span><strong class="stat-value">{{ summary.active }}</strong><span class="stat-note">In progress</span></article>
+    <article class="stat-card"><span class="stat-label">Pending / completed</span><strong class="stat-text">{{ summary.pending }} / {{ summary.completed }}</strong><span class="stat-note">Not started / finished</span></article>
+</section>
+
+<section class="panel">
+    <form method="get" action="{{ url_for('admin.projects') }}" class="filter-bar">
+        <div class="filter-field"><label for="student">Student or project</label>
+            <input type="search" id="student" name="student" value="{{ student }}" placeholder="Name, matric no. or title"></div>
+        <div class="filter-field"><label for="session_id">Session</label>
+            <select id="session_id" name="session_id"><option value="">All sessions</option>
+                {% for s in sessions %}<option value="{{ s.id }}" {{ 'selected' if session_id == s.id|string }}>{{ s.name }}</option>{% endfor %}</select></div>
+        <div class="filter-field"><label for="lecturer_id">Lecturer</label>
+            <select id="lecturer_id" name="lecturer_id"><option value="">All lecturers</option>
+                <option value="none" {{ 'selected' if lecturer == 'none' }}>Unassigned</option>
+                {% for l in lecturers %}<option value="{{ l.id }}" {{ 'selected' if lecturer == l.id|string }}>{{ l.full_name }}</option>{% endfor %}</select></div>
+        <div class="filter-field"><label for="status">Project status</label>
+            <select id="status" name="status"><option value="">All</option>
+                {% for s in ('pending', 'active', 'completed') %}<option value="{{ s }}" {{ 'selected' if status == s }}>{{ s|title }}</option>{% endfor %}</select></div>
+        <div class="filter-field"><label for="topic_status">Topic approval</label>
+            <select id="topic_status" name="topic_status"><option value="">All</option>
+                <option value="none" {{ 'selected' if topic_status == 'none' }}>No topic</option>
+                {% for s in ('pending', 'published', 'approved', 'rejected', 'revision_requested') %}<option value="{{ s }}" {{ 'selected' if topic_status == s }}>{{ s|replace('_', ' ')|title }}</option>{% endfor %}</select></div>
+        <div class="filter-field"><label for="submission_status">Submission</label>
+            <select id="submission_status" name="submission_status"><option value="">All</option>
+                <option value="none" {{ 'selected' if submission_status == 'none' }}>Nothing submitted</option>
+                {% for s in ('submitted', 'under_review', 'approved', 'rejected', 'revision_requested') %}<option value="{{ s }}" {{ 'selected' if submission_status == s }}>{{ s|replace('_', ' ')|title }}</option>{% endfor %}</select></div>
+        <div class="filter-actions">
+            <button type="submit" class="btn btn-primary">Apply filters</button>
+            <a class="btn btn-outline" href="{{ url_for('admin.projects') }}">Reset</a></div>
+    </form>
+
+    {% if projects %}
+    <p class="result-count">{{ projects|length }} project{{ '' if projects|length == 1 else 's' }} found</p>
+    <div class="table-wrap"><table class="data-table">
+        <thead><tr><th>Student / project</th><th>Session</th><th>Supervisor</th><th>Status</th><th>Progress</th><th>Topic approval</th><th>Submission</th><th class="align-right"></th></tr></thead>
+        <tbody>{% for p in projects %}
+        <tr>
+            <td><strong>{{ p.student_name }}</strong><small class="cell-note">{{ p.matric_no }}</small><small class="cell-note">{{ p.title }}</small></td>
+            <td>{{ p.session_name or '—' }}</td>
+            <td>{% if p.lecturer_name %}{{ p.lecturer_name }}{% if not p.lecturer_active %} <span class="badge badge-inactive">Inactive</span>{% endif %}{% else %}{{ none_badge('Unassigned') }}{% endif %}</td>
+            <td>{{ status_badge(p.status) }}</td>
+            <td>{{ progress_bar(p.progress) }}<small class="cell-note">{{ p.milestone_done }}/{{ p.milestone_total }} milestones{% if p.milestone_overdue %} &middot; <span class="badge badge-overdue">{{ p.milestone_overdue }} overdue</span>{% endif %}</small></td>
+            <td>{% if p.topic_status %}{{ status_badge(p.topic_status) }}{% else %}{{ none_badge('No topic') }}{% endif %}</td>
+            <td>{% if p.submission_status %}{{ status_badge(p.submission_status) }}<small class="cell-note">{{ p.submission_count }} file{{ '' if p.submission_count == 1 else 's' }}</small>{% else %}{{ none_badge('Nothing submitted') }}{% endif %}</td>
+            <td class="cell-actions"><a class="btn btn-small btn-outline" href="{{ url_for('admin.project_detail', project_id=p.id) }}">View</a></td>
+        </tr>{% endfor %}</tbody></table></div>
+    {% else %}
+    <div class="empty-state">
+        {% if filtered %}<h3>No projects match these filters</h3><a class="btn btn-outline" href="{{ url_for('admin.projects') }}">Clear filters</a>
+        {% else %}<h3>No projects yet</h3><p>A project is created when a supervisor is assigned to a student.</p>
+        <a class="btn btn-primary" href="{{ url_for('admin.assignments') }}">Assign a supervisor</a>{% endif %}
+    </div>
+    {% endif %}
+</section>
+{% endblock %}

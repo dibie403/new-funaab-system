@@ -1,0 +1,59 @@
+{% extends "layouts/app.html" %}
+{% from "macros.html" import status_badge, post_button %}
+
+{% block title %}{{ topic.title }} | {{ app_name }}{% endblock %}
+{% block page_title %}Topic details{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <span class="eyebrow">Project topic</span>
+        <h1>{{ topic.title }}</h1>
+        <p>{{ status_badge(topic.display_status) }}{% if topic.is_archived %} <span class="badge badge-archived">Archived</span>{% endif %}</p>
+    </div>
+    <div class="page-header-actions">
+        <a class="btn btn-outline" href="{{ url_for('admin.topics') }}">Back to topics</a>
+        {% if not topic.is_student_proposal and not topic.is_archived %}
+            <a class="btn btn-primary" href="{{ url_for('admin.topic_edit', topic_id=topic.id) }}">Edit</a>
+            {% if topic.display_status == 'draft' %}
+                {{ post_button(url_for('admin.topic_publish', topic_id=topic.id), 'Publish', 'btn-success-soft', csrf_token, confirm='Publish this topic to students?') }}
+            {% endif %}
+        {% endif %}
+        {% if topic.is_archived %}
+            {{ post_button(url_for('admin.topic_restore', topic_id=topic.id), 'Restore', 'btn-outline', csrf_token) }}
+        {% else %}
+            {{ post_button(url_for('admin.topic_archive', topic_id=topic.id), 'Archive', 'btn-danger-soft', csrf_token, confirm='Archive this topic?') }}
+        {% endif %}
+    </div>
+</div>
+
+<div class="dashboard-grid">
+    <section class="panel">
+        <div class="panel-header"><div><h2>Description</h2></div></div>
+        <p class="prewrap">{{ topic.description }}</p>
+        {% if topic.review_comment %}
+        <h3>Reviewer comment</h3><p class="prewrap">{{ topic.review_comment }}</p>
+        {% endif %}
+    </section>
+    <section class="panel">
+        <div class="panel-header"><div><h2>Details</h2></div></div>
+        <dl class="detail-list">
+            <div><dt>Session</dt><dd>{{ topic.session_name or '—' }}</dd></div>
+            <div><dt>Source</dt><dd>{% if topic.is_student_proposal %}Student: {{ topic.proposer_name or 'removed account' }}{% else %}Administrator{% endif %}</dd></div>
+            <div><dt>Created</dt><dd>{{ topic.created_at[:10] }}</dd></div>
+            <div><dt>Reviewed by</dt><dd>{{ topic.reviewer_name or '—' }}</dd></div>
+            <div><dt>Reviewed on</dt><dd>{{ topic.reviewed_at[:10] if topic.reviewed_at else '—' }}</dd></div>
+        </dl>
+        {% if topic.is_student_proposal %}<p class="muted">Student proposals are reviewed by the supervising lecturer; administrators can view their status here.</p>{% endif %}
+    </section>
+</div>
+
+<section class="panel">
+    <div class="panel-header"><div><h2>Projects using this topic</h2></div></div>
+    {% if projects %}
+    <ul class="item-list">{% for p in projects %}
+        <li><strong><a href="{{ url_for('admin.project_detail', project_id=p.id) }}">{{ p.title }}</a></strong><small>{{ p.student_name }}</small></li>
+    {% endfor %}</ul>
+    {% else %}<p class="empty-inline">No project uses this topic yet.</p>{% endif %}
+</section>
+{% endblock %}

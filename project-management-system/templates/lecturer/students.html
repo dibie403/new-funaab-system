@@ -1,0 +1,38 @@
+{% extends "layouts/app.html" %}
+{% from "macros.html" import status_badge, state_badge, none_badge %}
+
+{% block title %}My students | {{ app_name }}{% endblock %}
+{% block page_title %}My Students{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div><span class="eyebrow">Supervision</span><h1>My students</h1>
+        <p class="muted">Students the administrator has assigned to you.</p></div>
+</div>
+<section class="panel">
+    <form method="get" action="{{ url_for('lecturer.students') }}" class="filter-bar">
+        <div class="filter-field"><label for="search">Search</label>
+            <input type="search" id="search" name="search" value="{{ search }}" placeholder="Name, matric no., email or project"></div>
+        <div class="filter-actions"><button type="submit" class="btn btn-primary">Search</button>
+            <a class="btn btn-outline" href="{{ url_for('lecturer.students') }}">Reset</a></div>
+    </form>
+    {% if projects %}
+    <p class="result-count">{{ projects|length }} student{{ '' if projects|length == 1 else 's' }}</p>
+    <div class="table-wrap"><table class="data-table">
+        <thead><tr><th>Student</th><th>Contact</th><th>Project</th><th>Waiting for you</th><th class="align-right"></th></tr></thead>
+        <tbody>{% for p in projects %}
+            <tr><td><strong>{{ p.student_name }}</strong><small class="cell-note">{{ p.matric_no }}</small></td>
+                <td>{{ p.student_email }}</td>
+                <td>{{ p.title }}<small class="cell-note">{{ status_badge(p.status) }}</small></td>
+                <td>{% if p.pending_topic_id %}<a href="{{ url_for('lecturer.topic_review', topic_id=p.pending_topic_id) }}"><span class="badge badge-pending">Topic to review</span></a> {% endif %}
+                    {% if p.pending_documents %}<a href="{{ url_for('lecturer.submissions', search=p.matric_no) }}"><span class="badge badge-under-review">{{ p.pending_documents }} document{{ '' if p.pending_documents == 1 else 's' }}</span></a>{% endif %}
+                    {% if not p.pending_topic_id and not p.pending_documents %}{{ none_badge('Nothing waiting') }}{% endif %}</td>
+                <td class="cell-actions"><a class="btn btn-small btn-outline" href="{{ url_for('lecturer.project_detail', project_id=p.id) }}">Open project</a></td></tr>
+        {% endfor %}</tbody></table></div>
+    {% elif total %}
+    <div class="empty-state"><h3>No students match your search</h3><a class="btn btn-outline" href="{{ url_for('lecturer.students') }}">Clear search</a></div>
+    {% else %}
+    <div class="empty-state"><h3>No students assigned yet</h3><p>When the administrator assigns students to you, they will appear here.</p></div>
+    {% endif %}
+</section>
+{% endblock %}

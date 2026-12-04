@@ -1,0 +1,167 @@
+{% extends "layouts/app.html" %}
+{% from "macros.html" import status_badge %}
+
+{% block title %}Student dashboard | {{ app_name }}{% endblock %}
+{% block page_title %}Dashboard{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <span class="eyebrow">My final-year project</span>
+        <h1>Welcome, {{ g.user.full_name }}</h1>
+        <p class="muted">
+            {{ g.user.matric_no or 'Matric number not set' }}
+            &middot; {{ g.user.department or 'Department not set' }}
+            {% if g.user.level %}&middot; {{ g.user.level }} Level{% endif %}
+        </p>
+    </div>
+</div>
+
+<section class="stat-grid stat-grid-3" aria-label="Summary">
+    <a class="stat-card stat-link" href="{{ url_for('student.project') }}">
+        <span class="stat-label">My project</span>
+        {% if project %}
+        <strong class="stat-text">{{ project.title }}</strong>
+        <span class="stat-note">{{ project.session_name or 'No session' }}</span>
+        {% else %}
+        <strong class="stat-text">No project yet</strong>
+        <span class="stat-note">Set up once a topic is approved</span>
+        {% endif %}
+    </a>
+    <article class="stat-card">
+        <span class="stat-label">Assigned lecturer</span>
+        {% if project and project.lecturer_name %}
+        <strong class="stat-text">{{ project.lecturer_name }}</strong>
+        <span class="stat-note">{{ project.lecturer_department or 'Department not set' }}</span>
+        {% else %}
+        <strong class="stat-text">Not assigned</strong>
+        <span class="stat-note">The administrator will assign a supervisor</span>
+        {% endif %}
+    </article>
+    <a class="stat-card stat-link" href="{{ url_for('student.propose_topic') if not topic else url_for('student.topics') }}">
+        <span class="stat-label">Topic approval status</span>
+        {% if topic %}
+        <strong class="stat-text">{{ 'Withdrawn' if topic.withdrawn_at else topic.status|replace('_', ' ')|title }}</strong>
+        <span class="stat-note">{{ topic.title }}</span>
+        {% else %}
+        <strong class="stat-text">No topic yet</strong>
+        <span class="stat-note">Propose or choose a topic</span>
+        {% endif %}
+    </a>
+    <a class="stat-card stat-link" href="{{ url_for('student.submission_history') }}">
+        <span class="stat-label">Submission status</span>
+        {% if latest_submission %}
+        <strong class="stat-text">{{ latest_submission.status|replace('_', ' ')|title }}</strong>
+        <span class="stat-note">{{ latest_submission.document_type }} &middot; {{ submission_summary.total }} submitted in total</span>
+        {% else %}
+        <strong class="stat-text">Nothing submitted</strong>
+        <span class="stat-note">No documents submitted yet</span>
+        {% endif %}
+    </a>
+    <article class="stat-card">
+        <span class="stat-label">Upcoming deadlines</span>
+        <strong class="stat-value">{{ upcoming|length }}</strong>
+        <span class="stat-note">{% if upcoming %}Next: {{ upcoming[0].due_date }}{% else %}No pending deadlines{% endif %}</span>
+    </article>
+    <article class="stat-card">
+        <span class="stat-label">Project progress</span>
+        <strong class="stat-value">{{ progress }}%</strong>
+        <span class="stat-note">{{ completed_milestones }} of {{ milestones|length }} milestones completed</span>
+    </article>
+</section>
+
+<div class="dashboard-grid">
+    <section class="panel">
+        <div class="panel-header">
+            <div>
+                <h2>My project</h2>
+                <p class="muted">Details of your final-year project.</p>
+            </div>
+            {% if project %}{{ status_badge(project.status) }}{% endif %}
+        </div>
+
+        {% if project %}
+        <h3 class="project-title">{{ project.title }}</h3>
+        {% if project.description %}<p>{{ project.description }}</p>{% endif %}
+
+        <div class="progress-block">
+            <div class="progress-label">
+                <span>Overall progress</span><strong>{{ progress }}%</strong>
+            </div>
+            <div class="progress" role="progressbar" aria-valuenow="{{ progress }}" aria-valuemin="0" aria-valuemax="100" aria-label="Project progress">
+                <span class="progress-bar" style="width: {{ progress }}%"></span>
+            </div>
+        </div>
+
+        {% if milestones %}
+        <div class="table-wrap">
+            <table class="data-table">
+                <thead><tr><th>Milestone</th><th>Due date</th><th>Status</th></tr></thead>
+                <tbody>
+                    {% for milestone in milestones %}
+                    <tr>
+                        <td>
+                            <strong>{{ milestone.title }}</strong>
+                            {% if milestone.description %}<small class="cell-note">{{ milestone.description }}</small>{% endif %}
+                        </td>
+                        <td class="cell-date">{{ milestone.due_date }}</td>
+                        <td>{{ status_badge(milestone.status) }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        {% else %}
+        <p class="empty-inline">No milestones have been added to this project yet.</p>
+        {% endif %}
+        {% else %}
+        <div class="empty-state">
+            <span class="empty-mark">01</span>
+            <h3>Your project is not set up yet</h3>
+            <p>Once your topic is approved and a supervisor is assigned, your project details and milestones will appear here.</p>
+            <div class="empty-actions">
+                <a class="btn btn-primary" href="{{ url_for('student.propose_topic') }}">Propose a topic</a>
+                <a class="btn btn-outline" href="{{ url_for('student.topics') }}">Available topics</a>
+            </div>
+        </div>
+        {% endif %}
+    </section>
+
+    <aside class="side-stack">
+        <section class="panel">
+            <div class="panel-header"><div><h2>Upcoming deadlines</h2></div></div>
+            {% if upcoming %}
+            <ul class="deadline-list">
+                {% for milestone in upcoming %}
+                <li>
+                    <span class="deadline-date">{{ milestone.due_date }}</span>
+                    <strong>{{ milestone.title }}</strong>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p class="empty-inline">You have no upcoming deadlines.</p>
+            {% endif %}
+        </section>
+
+        <section class="panel">
+            <div class="panel-header">
+                <div><h2>Latest feedback</h2></div>
+                <a class="text-link" href="{{ url_for('student.feedback') }}">Open</a>
+            </div>
+            {% if feedback %}
+            <ul class="feedback-list">
+                {% for item in feedback %}
+                <li>
+                    <small>{{ item.created_at[:10] }} &middot; {{ item.lecturer_name }}</small>
+                    <p>{{ item.message }}</p>
+                </li>
+                {% endfor %}
+            </ul>
+            {% else %}
+            <p class="empty-inline">You have not received feedback yet.</p>
+            {% endif %}
+        </section>
+    </aside>
+</div>
+{% endblock %}

@@ -1,0 +1,49 @@
+{% extends "layouts/app.html" %}
+{% from "macros.html" import status_badge, state_badge, none_badge, progress_bar %}
+
+{% block title %}My projects | {{ app_name }}{% endblock %}
+{% block page_title %}My Projects{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div><span class="eyebrow">Supervision</span><h1>My projects</h1>
+        <p class="muted">Progress, topic approval and submissions for each student you supervise.</p></div>
+</div>
+
+<section class="stat-grid stat-grid-3">
+    <article class="stat-card"><span class="stat-label">Projects</span><strong class="stat-value">{{ total }}</strong><span class="stat-note">Assigned to you</span></article>
+    <article class="stat-card"><span class="stat-label">Active</span><strong class="stat-value">{{ summary.active }}</strong><span class="stat-note">In progress</span></article>
+    <article class="stat-card"><span class="stat-label">Pending / completed</span><strong class="stat-text">{{ summary.pending }} / {{ summary.completed }}</strong><span class="stat-note">Not started / finished</span></article>
+</section>
+
+<section class="panel">
+    <form method="get" action="{{ url_for('lecturer.projects') }}" class="filter-bar">
+        <div class="filter-field"><label for="search">Search</label>
+            <input type="search" id="search" name="search" value="{{ search }}" placeholder="Student, matric no. or title"></div>
+        <div class="filter-field"><label for="status">Project status</label>
+            <select id="status" name="status"><option value="">All</option>
+                {% for s in ('pending', 'active', 'completed') %}<option value="{{ s }}" {{ 'selected' if status == s }}>{{ s|title }}</option>{% endfor %}</select></div>
+        <div class="filter-actions"><button type="submit" class="btn btn-primary">Apply filters</button>
+            <a class="btn btn-outline" href="{{ url_for('lecturer.projects') }}">Reset</a></div>
+    </form>
+    {% if projects %}
+    <p class="result-count">{{ projects|length }} project{{ '' if projects|length == 1 else 's' }}</p>
+    <div class="table-wrap"><table class="data-table">
+        <thead><tr><th>Student / project</th><th>Session</th><th>Status</th><th>Progress</th><th>Topic approval</th><th>Documents</th><th class="align-right"></th></tr></thead>
+        <tbody>{% for p in projects %}
+            <tr><td><strong>{{ p.student_name }}</strong><small class="cell-note">{{ p.matric_no }}</small><small class="cell-note">{{ p.title }}</small></td>
+                <td>{{ p.session_name or '—' }}</td><td>{{ status_badge(p.status) }}</td>
+                <td>{% if p.milestone_total %}{{ progress_bar(p.progress) }}<small class="cell-note">{{ p.milestone_done }}/{{ p.milestone_total }} milestones{% if p.milestone_overdue %} &middot; <span class="badge badge-overdue">{{ p.milestone_overdue }} overdue</span>{% endif %}</small>
+                    {% else %}{{ none_badge('No milestones') }}{% endif %}</td>
+                <td>{% if p.pending_topic_id %}<a href="{{ url_for('lecturer.topic_review', topic_id=p.pending_topic_id) }}"><span class="badge badge-pending">Pending Review</span></a>
+                    {% elif p.topic_status %}{{ status_badge(p.topic_status) }}{% else %}{{ none_badge('No topic') }}{% endif %}</td>
+                <td>{% if p.submission_count %}{{ p.submission_count }} version{{ '' if p.submission_count == 1 else 's' }}{% if p.pending_documents %}<small class="cell-note"><span class="badge badge-under-review">{{ p.pending_documents }} to review</span></small>{% endif %}{% else %}{{ none_badge('None') }}{% endif %}</td>
+                <td class="cell-actions"><a class="btn btn-small btn-primary" href="{{ url_for('lecturer.project_detail', project_id=p.id) }}">Open</a></td></tr>
+        {% endfor %}</tbody></table></div>
+    {% elif total %}
+    <div class="empty-state"><h3>No projects match these filters</h3><a class="btn btn-outline" href="{{ url_for('lecturer.projects') }}">Clear filters</a></div>
+    {% else %}
+    <div class="empty-state"><h3>No projects assigned yet</h3><p>Projects appear here when the administrator assigns a student to you.</p></div>
+    {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Flask instance data (database and secret key)
+instance/*.db
+instance/secret_key
+
+# Private uploads
+uploads/*
+!uploads/.gitkeep
+
+# Editor and OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Secrets and deployment configuration
+.env
+.env.*
+!.env.example
+instance/secret_key
+__pycache__/
+*.py[cod]

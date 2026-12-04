@@ -1,0 +1,55 @@
+{% extends "layouts/app.html" %}
+{% from "macros.html" import status_badge, none_badge %}
+
+{% block title %}Submission history | {{ app_name }}{% endblock %}
+{% block page_title %}Submission History{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <span class="eyebrow">My final-year project</span>
+        <h1>Submission history</h1>
+        <p class="muted">Every version you have uploaded. Nothing is overwritten.</p>
+    </div>
+    <div class="page-header-actions"><a class="btn btn-primary" href="{{ url_for('student.submit_documents') }}">Upload a document</a></div>
+</div>
+
+<section class="panel">
+    <form method="get" action="{{ url_for('student.submission_history') }}" class="filter-bar">
+        <div class="filter-field"><label for="type">Document</label>
+            <select id="type" name="type"><option value="">All documents</option>
+                {% for t in document_types %}<option value="{{ t }}" {{ 'selected' if document_type == t }}>{{ t }}</option>{% endfor %}</select></div>
+        <div class="filter-field"><label for="status">Status</label>
+            <select id="status" name="status"><option value="">All statuses</option>
+                {% for key, label in statuses.items() %}<option value="{{ key }}" {{ 'selected' if status == key }}>{{ label }}</option>{% endfor %}</select></div>
+        <div class="filter-actions"><button type="submit" class="btn btn-primary">Apply filters</button>
+            <a class="btn btn-outline" href="{{ url_for('student.submission_history') }}">Reset</a></div>
+    </form>
+
+    {% if submissions %}
+    <p class="result-count">{{ submissions|length }} version{{ '' if submissions|length == 1 else 's' }}</p>
+    <div class="table-wrap"><table class="data-table">
+        <thead><tr><th>Document</th><th>Version</th><th>Submitted</th><th>Status</th><th>Reviewed</th><th>Supervisor comment</th><th class="align-right">Actions</th></tr></thead>
+        <tbody>{% for s in submissions %}
+            {% set row = overview[s.document_type] %}
+            <tr><td><strong>{{ s.document_type }}</strong><small class="cell-note">{{ s.original_name }} &middot; {{ (s.file_size / 1024)|round(0)|int }} KB</small></td>
+                <td>v{{ s.version }}</td>
+                <td class="cell-date">{{ s.submitted_at[:10] }}</td>
+                <td>{{ status_badge(s.status) }}</td>
+                <td class="cell-date">{{ s.reviewed_at[:10] if s.reviewed_at else '—' }}{% if s.reviewer_name %}<small class="cell-note">{{ s.reviewer_name }}</small>{% endif %}</td>
+                <td>{{ s.lecturer_comment or '—' }}{% if s.feedback_count %}<small class="cell-note"><a href="{{ url_for('student.feedback') }}">{{ s.feedback_count }} feedback note{{ '' if s.feedback_count == 1 else 's' }}</a></small>{% endif %}</td>
+                <td class="cell-actions">
+                    <a class="btn btn-small btn-outline" href="{{ url_for('student.submission_download', submission_id=s.id) }}">Download</a>
+                    {% if row.latest and row.latest.id == s.id and row.can_upload %}
+                    <a class="btn btn-small btn-primary" href="{{ url_for('student.submit_documents', type=s.document_type) }}">Upload revised version</a>
+                    {% endif %}</td></tr>
+        {% endfor %}</tbody></table></div>
+    {% elif total %}
+    <div class="empty-state"><h3>No versions match these filters</h3><a class="btn btn-outline" href="{{ url_for('student.submission_history') }}">Clear filters</a></div>
+    {% else %}
+    <div class="empty-state"><h3>You have not submitted anything yet</h3>
+        <p>Upload your project proposal or a chapter to get started.</p>
+        <a class="btn btn-primary" href="{{ url_for('student.submit_documents') }}">Upload a document</a></div>
+    {% endif %}
+</section>
+{% endblock %}

@@ -1,0 +1,13 @@
+{
+  "$schema": "openapi.vercel.sh/vercel.json",
+  "framework": null,
+  "functions": {
+    "api/index.py": {
+      "includeFiles": "{project-management-system/templates/**,project-management-system/static/**,project-management-system/*.sql,project-management-system/*.py,project-management-system/instance/.gitkeep,project-management-system/uploads/.gitkeep}",
+      "excludeFiles": "{project-management-system/tests/**,project-management-system/__pycache__/**,project-management-system/scripts/**,project-management-system/instance/*.db,project-management-system/instance/secret_key,project-management-system/.env,project-management-system/.env.*}"
+    }
+  },
+  "rewrites": [
+    { "source": "/(.*)", "destination": "/api" }
+  ]
+}
